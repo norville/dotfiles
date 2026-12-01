@@ -35,7 +35,7 @@ system/
 .config/yazi/
 .config/zed/
 Pictures/Cheatsheets/
-sddm/
+Pictures/Wallpapers/
 {{- end }}
 
 # -----------------------------------------------------------------------------

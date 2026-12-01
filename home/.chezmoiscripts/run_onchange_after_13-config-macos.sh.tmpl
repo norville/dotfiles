@@ -453,8 +453,7 @@ defaults write com.apple.QuickTimePlayerX MGPlayMovieOnOpen -bool true
 # -----------------------------------------------------------------------------
 # Wallpaper
 # -----------------------------------------------------------------------------
-# The image is downloaded by .chezmoiexternal.toml.tmpl (Pictures/Wallpapers/
-# primary.jpg), as on Linux. macOS 26 only lets a script set the desktop picture
+# The image is tracked in git (Pictures/Wallpapers/primary.jpg), as on Linux. macOS 26 only lets a script set the desktop picture
 # (which the lock screen follows); the pre-authentication login window is not
 # scriptable and is a Linux/SDDM concern only. Per-Space wallpaper has no
 # supported API, so this sets primary.jpg on every display's current Space.
@@ -462,7 +461,7 @@ if [[ -s "${WALLPAPER}" ]]; then
 	osascript -e "tell application \"System Events\" to tell every desktop to set picture to \"${WALLPAPER}\"" >/dev/null
 	bdb_success "Desktop picture set to primary.jpg"
 else
-	bdb_warn "primary.jpg not found — .chezmoiexternal downloads it on apply"
+	bdb_warn "primary.jpg not found — chezmoi deploys it from Pictures/Wallpapers on apply"
 fi
 
 # -----------------------------------------------------------------------------
