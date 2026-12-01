@@ -117,8 +117,9 @@ These scripts run automatically during `chezmoi apply` or `chezmoi update`:
 
 System and toolchain updates (`~/.config/bdb/bdb_update.sh`) run as a chezmoi
 `[hooks.update.post]` hook — only after `chezmoi update`, never on plain
-`chezmoi apply`. The hook updates system packages, ZSH plugins, bat theme cache,
-font cache, `rustup update`, and `gem update bundler erb`.
+`chezmoi apply`. The hook updates system packages, ZSH plugins, Neovim (LazyVim)
+plugins — installing lazy.nvim first on a machine where nvim has never run —
+bat theme cache, font cache, `rustup update`, and `gem update bundler erb`.
 
 ### Shell Configuration (`home/.zsh/`)
 
