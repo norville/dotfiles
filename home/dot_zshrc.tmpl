@@ -251,7 +251,7 @@ fi
 [[ -d "${HOME}/.bin" ]] && path=("${HOME}/.bin" $path)
 
 # Go binaries (GOBIN / GOPATH/bin — set explicitly by 01-config-env via go env -w)
-[[ -d "${HOME}/go/bin" ]] && path=("${HOME}/go/bin" $path)
+[[ -d "${HOME}/.go/bin" ]] && path=("${HOME}/.go/bin" $path)
 
 # Rust/Cargo binaries (rustup official installer; on Arch pacman-rustup uses /usr/bin/)
 [[ -d "${HOME}/.cargo/bin" ]] && path=("${HOME}/.cargo/bin" $path)

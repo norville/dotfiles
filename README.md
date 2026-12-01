@@ -176,7 +176,7 @@ Also: lazygit, fzf, git-delta, jq, resvg, tree-sitter-cli, Node.js + npm, shellc
 
 | Language | Runtime | Toolchain notes |
 |----------|---------|-----------------|
-| Go | `go` | GOPATH (`~/go`) and GOBIN (`~/go/bin`) configured via `go env -w` |
+| Go | `go` | GOPATH (`~/.go`) and GOBIN (`~/.go/bin`) configured via `go env -w` |
 | Ruby | `ruby` | `bundler` and `erb` gems installed to user gem dir (`GEM_HOME`) |
 | Rust | `rustup` | Stable toolchain + `rust-analyzer` component installed via rustup |
 | Java | JDK | `jdk-openjdk` / `openjdk` / `default-jdk` / `java-devel` per platform |

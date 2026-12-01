@@ -50,13 +50,13 @@ if bdb_test_cmd "go"; then
 
     # Write explicit values to ~/.config/go/env so GOPATH/GOBIN are stable
     # across Go upgrades regardless of whether the tool changes its defaults.
-    bdb_exec "Setting GOPATH" go env -w GOPATH="${HOME}/go"
-    bdb_exec "Setting GOBIN"  go env -w GOBIN="${HOME}/go/bin"
+    bdb_exec "Setting GOPATH" go env -w GOPATH="${HOME}/.go"
+    bdb_exec "Setting GOBIN"  go env -w GOBIN="${HOME}/.go/bin"
 
     # Ensure standard GOPATH directory tree exists
-    bdb_mkdir "${HOME}/go/bin" "Failed to create GOPATH/bin"
-    bdb_mkdir "${HOME}/go/pkg" "Failed to create GOPATH/pkg"
-    bdb_mkdir "${HOME}/go/src" "Failed to create GOPATH/src"
+    bdb_mkdir "${HOME}/.go/bin" "Failed to create GOPATH/bin"
+    bdb_mkdir "${HOME}/.go/pkg" "Failed to create GOPATH/pkg"
+    bdb_mkdir "${HOME}/.go/src" "Failed to create GOPATH/src"
 
     bdb_var "GOPATH"      "$(go env GOPATH)"
     bdb_var "GOBIN"       "$(go env GOBIN)"
