@@ -34,7 +34,7 @@ SCREENSHOT_DIR="${HOME}/Desktop"
 # Timezone. `sudo systemsetup -listtimezones` lists the alternatives.
 TIMEZONE="Europe/Rome"
 
-# Desktop picture. The image itself is downloaded by .chezmoiexternal.toml.tmpl
+# Desktop picture. The image itself is tracked in git and deployed by chezmoi
 # (as on Linux), not by this script.
 WALLPAPER="${HOME}/Pictures/Wallpapers/primary.jpg"
 
@@ -453,10 +453,11 @@ defaults write com.apple.QuickTimePlayerX MGPlayMovieOnOpen -bool true
 # -----------------------------------------------------------------------------
 # Wallpaper
 # -----------------------------------------------------------------------------
-# The image is tracked in git (Pictures/Wallpapers/primary.jpg), as on Linux. macOS 26 only lets a script set the desktop picture
-# (which the lock screen follows); the pre-authentication login window is not
-# scriptable and is a Linux/SDDM concern only. Per-Space wallpaper has no
-# supported API, so this sets primary.jpg on every display's current Space.
+# The image is tracked in git (Pictures/Wallpapers/primary.jpg), as on Linux.
+# macOS (26 and 27) only lets a script set the desktop picture (which the lock
+# screen follows); the pre-authentication login window is not scriptable and is
+# a Linux/SDDM concern only. Per-Space wallpaper has no supported API, so this
+# sets primary.jpg on every display's current Space.
 if [[ -s "${WALLPAPER}" ]]; then
 	osascript -e "tell application \"System Events\" to tell every desktop to set picture to \"${WALLPAPER}\"" >/dev/null
 	bdb_success "Desktop picture set to primary.jpg"
