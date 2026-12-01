@@ -376,6 +376,17 @@ machines = ["workstation"]
 # `als` cheatsheet (see dot_zsh/plugins.zsh). Name split across managers. Not
 # packaged by Homebrew, so on macOS 01-config-env.sh pip-installs termcolor into
 # the user site instead (this matrix covers the Linux managers only).
+#
+# python (brew): Homebrew's python3. Declared explicitly so it is present when
+# 01-config-env.sh runs — otherwise it only arrives later as a dependency of
+# ansible (04), and 01 would find just the Command Line Tools' python 3.9,
+# whose pip has no --break-system-packages and is not the python3 on PATH at
+# runtime. Linux distros ship python3 in their base system.
+[[package]]
+name     = "python"
+managers = ["brew-formula"]
+machines = ["workstation", "terminal"]
+
 [[package]]
 name     = "python-termcolor"
 managers = ["pacman"]

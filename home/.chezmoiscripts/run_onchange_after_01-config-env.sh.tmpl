@@ -180,14 +180,20 @@ fi
 # user site with --break-system-packages; these are pure-Python libs and never
 # touch the brew-managed site-packages. Idempotent (skips modules already
 # importable) and soft-failing (a missing convenience module must not abort).
-if bdb_test_cmd "python3"; then
+#
+# Use Homebrew's python3 by absolute path (the `python` formula in the Brewfile),
+# never the first python3 on PATH: that can be /usr/bin/python3, the Command Line
+# Tools' python 3.9, whose pip rejects --break-system-packages and which is not
+# the interpreter the shell uses at runtime.
+_python="$(brew --prefix 2>/dev/null)/bin/python3"
+if [[ -x "${_python}" ]]; then
     bdb_action "Installing Python modules"
     _py_modules=(termcolor)
     for _mod in "${_py_modules[@]}"; do
-        if python3 -c "import ${_mod}" 2>/dev/null; then
+        if "${_python}" -c "import ${_mod}" 2>/dev/null; then
             bdb_success "Python module already present: ${_mod}"
         elif bdb_exec "Installing Python module: ${_mod}" \
-                python3 -m pip install --user --break-system-packages "${_mod}"; then
+                "${_python}" -m pip install --user --break-system-packages "${_mod}"; then
             :
         else
             bdb_warn "Failed to install ${_mod} — the \`als\` alias cheatsheet will be unavailable"
@@ -195,8 +201,9 @@ if bdb_test_cmd "python3"; then
     done
     unset _py_modules _mod
 else
-    bdb_warn "python3 not installed — skipping Python module setup"
+    bdb_warn "Homebrew python3 not found — skipping Python module setup"
 fi
+unset _python
 
 {{- end }}
 

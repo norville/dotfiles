@@ -328,8 +328,8 @@ fi
 
 | Script | Trigger | W | T | S | Purpose |
 |--------|---------|---|---|---|---------|
-| `00-install-core` | onchange | ✅ | ✅ | ✅ | Platform packages (per-manager lists, machine-type filtered) |
-| `01-config-env` | onchange | ✅ | ✅ | — | Default shell, bat cache, font cache; Go GOPATH/GOBIN; Ruby gems (bundler, erb); Rust stable + rust-analyzer via rustup; macOS: pip-installs Python modules with no brew formula (termcolor) into the user site |
+| `00-install-core` | onchange | ✅ | ✅ | ✅ | Platform packages (per-manager lists, machine-type filtered); macOS: `brew bundle` with up to 3 attempts for transient download errors, and the rendered Brewfile's hash embedded so package changes re-trigger it |
+| `01-config-env` | onchange | ✅ | ✅ | — | Default shell, bat cache, font cache; Go GOPATH/GOBIN; Ruby gems (bundler, erb); Rust stable + rust-analyzer via rustup; macOS: pip-installs Python modules with no brew formula (termcolor) into the user site, using Homebrew's `python3` by absolute path (the `python` formula is in the Brewfile) |
 | `02-install-1password` | onchange | ✅ | — | — | 1Password + op CLI (auto-installed; darwin: brew cask; pacman: needs `paru`, skips if absent) |
 | `03-install-vscode` | onchange | ✅ | — | — | VS Code (prompted; darwin: brew cask; pacman: needs `paru`, skips if absent) |
 | `04-install-ansible` | onchange | ✅ | ✅ | — | Ansible (auto on workstation, prompted on terminal; never on servers) |
@@ -340,7 +340,7 @@ fi
 | `09-install-syncthing` | onchange | ✅ | ✅ | — | Syncthing file sync (workstation auto, terminal prompted; not in matrix): install + enable user service on login (macOS: `syncthing-app` cask — no CLI on PATH, so it checks `/Applications/Syncthing.app` and adds a login item instead of `brew services`); web-GUI reminder |
 | `10-install-virt-manager` | onchange | ✅ | — | — | QEMU/KVM + virt-manager (**CachyOS workstation only**, auto-installed, not in matrix): install qemu-full + virt-manager, libvirt iptables backend, `libvirt` group, enable libvirtd.socket, autostart default net, ufw route for `192.168.122.0/24` |
 | `11-config-limine` | onchange | ✅ | — | — | Configure limine-snapper-sync (**CachyOS only**): set `MAX_SNAPSHOT_ENTRIES=10` and `SNAPSHOT_FORMAT_CHOICE=8` in `/etc/limine-snapper-sync.conf` (replace-or-append; skips if the file is absent) |
-| `12-config-syncthing` | onchange | ✅ | ✅ | — | Enforce the `<defaults>` block (default folder/device + ignore patterns) in syncthing's `config.xml` (workstation + terminal): locate via `syncthing paths` (macOS: the daemon bundled in `Syncthing.app`; stop/start by quitting/opening the app), generate config if absent, splice the canonical block, restart the service only when it changes; the rest of the file stays syncthing-owned |
+| `12-config-syncthing` | onchange | ✅ | ✅ | — | Enforce the `<defaults>` block (default folder/device + ignore patterns) in syncthing's `config.xml` (workstation + terminal): locate via `syncthing paths` (macOS: the daemon bundled in `Syncthing.app`; stop/start by quitting/opening the app), generate config if absent (`syncthing generate --home`: 2.x rejects `--config` alone), splice the canonical block, restart the service only when it changes; the rest of the file stays syncthing-owned |
 | `13-config-macos` | onchange | ✅ | — | — | macOS system + app defaults (**darwin/workstation only**, machine-agnostic, idempotent): language, keyboard, trackpad, appearance, screenshots, Finder, dialogs, Dock, Mission Control, window management, shortcuts + per-app tweaks (organised by category); sets the desktop picture to `primary.jpg` (tracked in `Pictures/Wallpapers/`). No-op on Linux |
 | `14-config-system` | onchange | ✅ | ✅ | ✅ | Host-level `/etc` tweaks (**Linux**, no blanket machine gate — each step self-guards): ufw LAN rules for syncthing/LocalSend (`.lanSubnet`, app-profile with explicit-port fallback, only if ufw+app present); systemd-resolved mDNS drop-in from source-only `system/` (**only when Avahi is active**, else `.local` would break); `btrfs-scrub@-.timer` on any btrfs root (**reaches servers**); `WIRELESS_REGDOM` (replace-or-append, only if `/etc/conf.d/wireless-regdom` exists). No-op on macOS |
 | `15-config-sshd` | onchange | ✅ | — | — | SSH server for **Linux workstations** (incoming sessions from another workstation, with agent forwarding): install openssh if missing; deploy `system/etc/ssh/sshd_config.d/00-chikyu-lan.conf.tmpl` (rendered with `.port`/`.user`; `00-` so it wins sshd's first-value-wins order over distro drop-ins) — validated with `sshd -t`, rolled back if invalid; enable + reload the service (`ssh.socket` aware on Ubuntu); ufw allow `.port`/tcp from `.lanSubnet` and `.zerotierSubnet` (the MacBook over ZeroTier), each skipped when that subnet or Anywhere is already allowed |
@@ -884,7 +884,7 @@ trap 'rm -rf "$_TMP"; bdb_cleanup' EXIT
 ### Adding a New Core Package
 
 1. Add an entry to `.chezmoidata.toml` with `name`, `managers`, and `machines`
-2. The install script and Brewfile pick it up automatically on next render
+2. The install script and Brewfile pick it up automatically on next render (on macOS the Brewfile hash embedded in `00-install-core` re-runs it)
 3. Commit with `feat: add <package> to package matrix`
 
 ### Adding a New Optional Package (prompted install)

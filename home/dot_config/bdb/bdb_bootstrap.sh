@@ -258,6 +258,20 @@ install_deps_apt() {
 # -----------------------------------------------------------------------------
 # macOS
 # -----------------------------------------------------------------------------
+
+# Put brew on PATH for the rest of this run. The prefix differs between Apple
+# Silicon (/opt/homebrew) and Intel (/usr/local). No-op if neither exists.
+_bdb_load_brew_env() {
+    local prefix
+    for prefix in /opt/homebrew /usr/local; do
+        if [[ -x "${prefix}/bin/brew" ]]; then
+            eval "$("${prefix}/bin/brew" shellenv)"
+            _bdb_log INFO "Loaded Homebrew environment from ${prefix}"
+            return 0
+        fi
+    done
+}
+
 install_deps_macos() {
     # --- Step 1: Xcode Command Line Tools ---
     # Provides gcc, make, git, etc. — required before Homebrew can be installed.
@@ -302,21 +316,37 @@ install_deps_macos() {
 
     bdb_action "Checking Homebrew"
 
+    # brew may be installed but not on PATH yet: a shell opened before the
+    # dotfiles' .zshrc exists does not add /opt/homebrew/bin. Load its
+    # environment from the known prefixes before deciding it is missing.
+    if ! bdb_has_cmd "brew"; then
+        _bdb_load_brew_env
+    fi
+
     if bdb_has_cmd "brew"; then
         bdb_success "Homebrew already installed"
         bdb_exec "Updating Homebrew" brew update
         bdb_exec "Upgrading Homebrew packages" brew upgrade
     else
         bdb_warn "Homebrew not installed"
+
+        # Download the installer to a file and run that, rather than passing
+        # its whole source as a `bash -c` argument — bdb_exec logs the command
+        # line, which would dump ~1,250 lines of installer code into the log.
+        local brew_installer
+        brew_installer="$(mktemp)"
+        BDB_TEMP_FILES="${BDB_TEMP_FILES} ${brew_installer}"
+        bdb_exec "Downloading Homebrew installer" \
+            curl -fsSL -o "${brew_installer}" https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh
+
         # NONINTERACTIVE=1 skips the installer's "Press RETURN to continue"
         # prompt and makes its own CLT check headless (no GUI fallback).
-        bdb_exec "Installing Homebrew" env NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+        bdb_exec "Installing Homebrew" env NONINTERACTIVE=1 /bin/bash "${brew_installer}"
 
-        # Homebrew path differs between Apple Silicon (/opt/homebrew) and Intel (/usr/local)
-        if [[ -x "/opt/homebrew/bin/brew" ]]; then
-            eval "$(/opt/homebrew/bin/brew shellenv)"
-        elif [[ -x "/usr/local/bin/brew" ]]; then
-            eval "$(/usr/local/bin/brew shellenv)"
+        _bdb_load_brew_env
+        if ! bdb_has_cmd "brew"; then
+            bdb_error "Homebrew installed but brew was not found in /opt/homebrew or /usr/local"
+            return 1
         fi
 
         bdb_success "Homebrew installed"

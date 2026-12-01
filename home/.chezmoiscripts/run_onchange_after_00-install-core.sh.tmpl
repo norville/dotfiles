@@ -328,6 +328,11 @@ bdb_begin_section "Installing Required Packages for macOS"
 
 # All macOS packages are declared in the Brewfile (formulae + casks);
 # brew bundle installs or upgrades them in a single idempotent pass.
+#
+# The package list lives in the rendered Brewfile, not in this script, so its
+# hash is embedded here to make chezmoi re-run this script whenever a package is
+# added to or removed from .chezmoidata.toml:
+# brewfile: {{ includeTemplate "dot_config/homebrew/brewfile.tmpl" . | sha256sum }}
 BREWFILE="${HOME}/.config/homebrew/brewfile"
 
 if [[ ! -f "${BREWFILE}" ]]; then
@@ -342,14 +347,30 @@ bdb_var "Brewfile" "${BREWFILE}"
 # whose post-install merely creates convenience symlinks. Don't abort on that:
 # if `brew bundle check` confirms every Brewfile entry is present afterwards,
 # treat it as success; only a genuinely missing package is fatal.
-if bdb_exec "Installing Homebrew packages" brew bundle --file="${BREWFILE}"; then
-    :
-elif brew bundle check --file="${BREWFILE}" --no-upgrade >/dev/null 2>&1; then
-    bdb_warn "brew bundle reported a non-fatal post-install failure; all Brewfile packages are present"
-else
-    bdb_error "brew bundle failed: one or more packages are missing"
-    exit 1
-fi
+#
+# Downloads also fail transiently (curl "stream was not closed cleanly",
+# "connection reset by peer"), so retry: brew bundle is idempotent and a re-run
+# only fetches what is still missing.
+_attempt=1
+_max_attempts=3
+while true; do
+    if bdb_exec "Installing Homebrew packages (attempt ${_attempt}/${_max_attempts})" \
+        brew bundle --file="${BREWFILE}"; then
+        break
+    fi
+    if brew bundle check --file="${BREWFILE}" --no-upgrade >/dev/null 2>&1; then
+        bdb_warn "brew bundle reported a non-fatal post-install failure; all Brewfile packages are present"
+        break
+    fi
+    if [[ ${_attempt} -ge ${_max_attempts} ]]; then
+        bdb_error "brew bundle failed after ${_max_attempts} attempts: one or more packages are missing"
+        exit 1
+    fi
+    bdb_warn "Some Brewfile packages are missing — retrying in 10s"
+    sleep 10
+    _attempt=$((_attempt + 1))
+done
+unset _attempt _max_attempts
 
 {{- end }}
 

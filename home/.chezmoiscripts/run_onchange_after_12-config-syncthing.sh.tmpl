@@ -63,9 +63,13 @@ bdb_var "Config file" "${_conf}"
 
 # Create a default config if syncthing has never generated one yet. `generate`
 # writes config + keys without starting the daemon and is a no-op if present.
+# --home sets the config and data directories together: syncthing 2.x rejects
+# --config without --data, and both default to this same directory anyway
+# (~/Library/Application Support/Syncthing, ~/.local/state/syncthing). --home
+# exists in syncthing 1.x too, so this also works with older distro packages.
 if [[ ! -f "${_conf}" ]]; then
     bdb_exec "Generating initial syncthing config" \
-        "${_syncthing}" generate --config "$(dirname "${_conf}")"
+        "${_syncthing}" generate --home "$(dirname "${_conf}")"
 fi
 
 # -----------------------------------------------------------------------------
