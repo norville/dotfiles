@@ -50,6 +50,28 @@ while true; do
 	kill -0 "$$" 2>/dev/null || exit
 done 2>/dev/null &
 
+# Per-app preferences of sandboxed apps (TextEdit, ...) live in the app's
+# container, ~/Library/Containers/<bundle id>. Since macOS 27, access to other
+# apps' containers is denied by default (Privacy & Security; no prompt), so the
+# write fails unless the terminal running chezmoi has Full Disk Access. Such a
+# denial must not abort the whole script: warn once per domain and carry on.
+# Usage: defaults_app <domain> <key> <type> <value>...
+_denied_domains=""
+defaults_app() {
+	local domain="$1"
+	if defaults write "$@" 2>/dev/null; then
+		return 0
+	fi
+	case " ${_denied_domains} " in
+	*" ${domain} "*) ;;
+	*)
+		_denied_domains="${_denied_domains} ${domain}"
+		bdb_warn "Cannot write ${domain} preferences (sandboxed app container) — skipped"
+		;;
+	esac
+	return 0
+}
+
 bdb_action "Applying language, keyboard and appearance settings"
 
 # -----------------------------------------------------------------------------
@@ -59,7 +81,24 @@ bdb_action "Applying language, keyboard and appearance settings"
 defaults write NSGlobalDomain AppleLanguages -array "it-IT" "en-IT"
 defaults write NSGlobalDomain AppleLocale -string "it_IT"
 defaults write NSGlobalDomain AKLastLocale -string "it_IT"
-sudo systemsetup -settimezone "${TIMEZONE}" >/dev/null
+
+# Timezone: /etc/localtime is a symlink into the zoneinfo database, so it tells
+# whether the zone is already set. systemsetup also prints a spurious
+# "### Error:-99 ... InternetServices.m" on macOS 27 while still setting the
+# zone, so judge the outcome by /etc/localtime, not by its output.
+_tz_is_set() {
+	[[ "$(readlink /etc/localtime 2>/dev/null || true)" == */zoneinfo/"${TIMEZONE}" ]]
+}
+if _tz_is_set; then
+	bdb_success "Timezone already set to ${TIMEZONE}"
+else
+	sudo systemsetup -settimezone "${TIMEZONE}" >/dev/null 2>&1 || true
+	if _tz_is_set; then
+		bdb_success "Timezone set to ${TIMEZONE}"
+	else
+		bdb_warn "Could not set the timezone to ${TIMEZONE} — set it in System Settings › General › Date & Time"
+	fi
+fi
 
 # Show first name then last name.
 defaults write NSGlobalDomain NSPersonNameDefaultDisplayNameOrder -int 2
@@ -402,9 +441,9 @@ defaults write com.apple.assistant.support "Assistant Enabled" -bool false
 # -----------------------------------------------------------------------------
 # Calendar
 # -----------------------------------------------------------------------------
-defaults write com.apple.iCal "Show Week Numbers" -bool true
-defaults write com.apple.iCal "TimeZone support enabled" -bool true
-defaults write com.apple.iCal CalendarSidebarShown -bool true
+defaults_app com.apple.iCal "Show Week Numbers" -bool true
+defaults_app com.apple.iCal "TimeZone support enabled" -bool true
+defaults_app com.apple.iCal CalendarSidebarShown -bool true
 
 # -----------------------------------------------------------------------------
 # Activity Monitor
@@ -441,14 +480,14 @@ defaults -currentHost write com.apple.ImageCapture disableHotPlug -bool true
 # TextEdit
 # -----------------------------------------------------------------------------
 # New documents are plain text, read and written as UTF-8.
-defaults write com.apple.TextEdit RichText -int 0
-defaults write com.apple.TextEdit PlainTextEncoding -int 4
-defaults write com.apple.TextEdit PlainTextEncodingForWrite -int 4
+defaults_app com.apple.TextEdit RichText -int 0
+defaults_app com.apple.TextEdit PlainTextEncoding -int 4
+defaults_app com.apple.TextEdit PlainTextEncodingForWrite -int 4
 
 # -----------------------------------------------------------------------------
 # QuickTime Player
 # -----------------------------------------------------------------------------
-defaults write com.apple.QuickTimePlayerX MGPlayMovieOnOpen -bool true
+defaults_app com.apple.QuickTimePlayerX MGPlayMovieOnOpen -bool true
 
 # -----------------------------------------------------------------------------
 # Wallpaper
@@ -519,6 +558,12 @@ done
 # =============================================================================
 # COMPLETION
 # =============================================================================
+if [[ -n "${_denied_domains}" ]]; then
+	bdb_warn "Skipped sandboxed app preferences:${_denied_domains}"
+	bdb_info "To apply them, grant Full Disk Access to your terminal app (System Settings › Privacy & Security) and re-run this script — it is idempotent"
+fi
+unset _denied_domains
+
 bdb_info "NOTE: Log out and back in for the keyboard, shortcuts and language to apply"
 bdb_script_end "macOS configuration complete"
 
