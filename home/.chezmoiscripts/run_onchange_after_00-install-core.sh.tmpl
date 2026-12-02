@@ -375,14 +375,15 @@ unset _attempt _max_attempts
 # Font casks belong in /Library/Fonts: on macOS 27 fonts in ~/Library/Fonts (the
 # old default fontdir) are not registered with CoreText, so kitty & co. can't
 # find them. brew.env sets HOMEBREW_CASK_OPTS=--fontdir=/Library/Fonts for new
-# installs; casks installed before that still have their files in
-# ~/Library/Fonts, and `brew bundle` won't touch an installed cask. Reinstall
-# those — Homebrew removes them from where they were installed and puts them in
-# the new fontdir. No-op on a fresh machine or once moved.
-_user_fonts="${HOME}/Library/Fonts"
+# installs, but `brew bundle` won't touch a cask it already lists as installed,
+# even when its files are elsewhere (~/Library/Fonts from before) or gone.
+# Reinstall every font cask with a file missing from /Library/Fonts — Homebrew
+# removes what is left in the old fontdir and installs into the new one.
+# No-op on a fresh machine or once every font is in place.
+_system_fonts="/Library/Fonts"
 _move_font_casks=""
 while IFS=$'\t' read -r _token _file; do
-    [[ -n "${_token}" && -e "${_user_fonts}/${_file}" ]] || continue
+    [[ -n "${_token}" && ! -e "${_system_fonts}/${_file}" ]] || continue
     case " ${_move_font_casks} " in
     *" ${_token} "*) ;;
     *) _move_font_casks="${_move_font_casks} ${_token}" ;;
@@ -394,12 +395,12 @@ done < <(brew info --cask --json=v2 --installed 2>/dev/null \
 if [[ -n "${_move_font_casks}" ]]; then
     # Word splitting is intended: cask tokens contain no spaces.
     # shellcheck disable=SC2086
-    bdb_exec "Moving fonts to /Library/Fonts (needs your password)" \
+    bdb_exec "Installing fonts into /Library/Fonts (needs your password)" \
         brew reinstall --cask ${_move_font_casks}
 else
     bdb_success "Font casks already in /Library/Fonts"
 fi
-unset _user_fonts _move_font_casks _token _file
+unset _system_fonts _move_font_casks _token _file
 
 {{- end }}
 
