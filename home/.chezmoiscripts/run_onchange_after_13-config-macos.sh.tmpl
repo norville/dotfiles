@@ -301,8 +301,8 @@ defaults write com.apple.print.PrintingPrefs "Quit When Finished" -bool true
 # *magnified* size and applies only with magnification on, so it does nothing
 # now, but sits above tilesize so enabling magnification would grow icons.
 defaults write com.apple.dock autohide -bool true
-defaults write com.apple.dock autohide-delay -float 0
-defaults write com.apple.dock autohide-time-modifier -float 0
+defaults write com.apple.dock autohide-delay -float 0.1
+defaults write com.apple.dock autohide-time-modifier -float 0.5
 defaults write com.apple.dock magnification -bool false
 defaults write com.apple.dock tilesize -int 60
 defaults write com.apple.dock largesize -int 72
@@ -531,7 +531,6 @@ dock_add_app() {
 defaults write com.apple.dock persistent-apps -array
 dock_add_app "/System/Applications/System Settings.app"
 dock_add_app "/System/Applications/App Store.app"
-dock_add_app "/System/Applications/TV.app"
 dock_add_app "/System/Applications/Music.app"
 dock_add_app "/System/Applications/Notes.app"
 dock_add_app "/System/Applications/Messages.app"
