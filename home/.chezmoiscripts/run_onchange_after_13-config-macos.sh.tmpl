@@ -120,8 +120,8 @@ defaults write com.apple.HIToolbox AppleSelectedInputSources -array \
 	'<dict><key>Bundle ID</key><string>com.apple.PressAndHold</string><key>InputSourceKind</key><string>Non Keyboard Input Method</string></dict>' \
 	'<dict><key>InputSourceKind</key><string>Keyboard Layout</string><key>KeyboardLayout ID</key><integer>223</integer><key>KeyboardLayout Name</key><string>Italian - Pro</string></dict>'
 
-# Show the input menu in the menu bar; Fn opens Emoji & Symbols.
-defaults write com.apple.TextInputMenu visible -bool true
+# Hide the input menu from the menu bar; Fn opens Emoji & Symbols.
+defaults write com.apple.TextInputMenu visible -bool false
 defaults write com.apple.HIToolbox AppleFnUsageType -int 2
 
 # Full keyboard navigation: Tab / Shift-Tab cycle through every control,
@@ -183,8 +183,11 @@ defaults write NSGlobalDomain com.apple.mouse.tapBehavior -int 1
 # -----------------------------------------------------------------------------
 # Appearance and menu bar
 # -----------------------------------------------------------------------------
-# Auto light/dark; Clear icon style following the switch; graphite accent.
-defaults write NSGlobalDomain AppleInterfaceStyleSwitchesAutomatically -bool true
+# Light appearance; Clear icon style; graphite accent. Light is the absence of
+# both keys: AppleInterfaceStyle=Dark would force dark, and the auto switch
+# would follow the time of day.
+defaults delete NSGlobalDomain AppleInterfaceStyleSwitchesAutomatically 2>/dev/null || true
+defaults delete NSGlobalDomain AppleInterfaceStyle 2>/dev/null || true
 defaults write NSGlobalDomain AppleIconAppearanceTheme -string "ClearAutomatic"
 defaults write NSGlobalDomain AppleAquaColorVariant -int 1
 
@@ -443,7 +446,7 @@ defaults write com.apple.assistant.support "Assistant Enabled" -bool false
 # -----------------------------------------------------------------------------
 defaults_app com.apple.iCal "Show Week Numbers" -bool true
 defaults_app com.apple.iCal "TimeZone support enabled" -bool true
-defaults_app com.apple.iCal CalendarSidebarShown -bool true
+defaults_app com.apple.iCal CalendarSidebarShown -bool false
 
 # -----------------------------------------------------------------------------
 # Activity Monitor
@@ -458,11 +461,14 @@ defaults write com.apple.ActivityMonitor SortDirection -int 0
 # Software updates
 # -----------------------------------------------------------------------------
 # Written to the system domain; the per-user domain has no effect here.
-sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticCheckEnabled -bool true
-sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate ScheduleFrequency -int 1
+# macOS 27 always checks automatically and drops the old AutomaticCheckEnabled
+# and ScheduleFrequency keys when System Settings rewrites this file, so only
+# the download/install switches are set. AutomaticallyInstallMacOSUpdates is
+# "Install macOS updates".
 sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticDownload -int 1
 sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate CriticalUpdateInstall -int 1
 sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate ConfigDataInstall -int 1
+sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates -bool true
 
 # -----------------------------------------------------------------------------
 # Time Machine
