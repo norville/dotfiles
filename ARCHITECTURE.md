@@ -330,7 +330,7 @@ fi
 |--------|---------|---|---|---|---------|
 | `00-install-core` | onchange | ✅ | ✅ | ✅ | Platform packages (per-manager lists, machine-type filtered); macOS: `brew bundle` with up to 3 attempts for transient download errors, and the rendered Brewfile's hash embedded so package changes re-trigger it; font casks go to `/Library/Fonts` (`HOMEBREW_CASK_OPTS` in `brew.env`, because macOS 27 does not register fonts in `~/Library/Fonts` with CoreText), and font casks with files missing from there are reinstalled (asks for sudo) |
 | `01-config-env` | onchange | ✅ | ✅ | — | Default shell, bat cache, font cache; Go GOPATH/GOBIN; Ruby gems (bundler, erb); Rust stable + rust-analyzer via rustup; macOS: pip-installs Python modules with no brew formula (termcolor) into the user site, using Homebrew's `python3` by absolute path (the `python` formula is in the Brewfile) |
-| `02-install-1password` | onchange | ✅ | — | — | 1Password + op CLI (auto-installed; darwin: brew cask; pacman: needs `paru`, skips if absent) |
+| `02-install-1password` | onchange | ✅ | — | — | 1Password + op CLI (auto-installed; darwin: brew cask; pacman: needs `paru`, skips if absent, and imports 1Password's signing key into the user's GnuPG keyring first — both AUR packages verify against it) |
 | `03-install-vscode` | onchange | ✅ | — | — | VS Code (prompted; darwin: brew cask; pacman: needs `paru`, skips if absent) |
 | `04-install-ansible` | onchange | ✅ | ✅ | — | Ansible (auto on workstation, prompted on terminal; never on servers) |
 | `05-install-docker` | onchange | ✅ | — | — | Docker (linux only, workstation only; prompted) |
