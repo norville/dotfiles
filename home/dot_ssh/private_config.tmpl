@@ -10,12 +10,10 @@
 # Options newer than some clients' ssh (e.g. macOS's bundled OpenSSH) — ignored
 # instead of failing the whole config. Must come before the options it covers.
 IgnoreUnknown WarnWeakCrypto
-{{- if eq .machine "workstation" }}
 
-# Workstations use their own 1Password agent — EXCEPT inside an SSH session that
-# carries a forwarded agent: IdentityAgent then stays unset, so ssh uses
-# $SSH_AUTH_SOCK, i.e. the client's 1Password (approval prompts appear there).
-Match exec "[ -z \"$SSH_CONNECTION\" ] || [ ! -S \"$SSH_AUTH_SOCK\" ]"
+Host *
+  IdentitiesOnly yes  # offer only the keys listed below, not everything in the agent
+{{- if eq .machine "workstation" }}
   {{- if eq .chezmoi.os "darwin" }}
   IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
   {{- else if eq .chezmoi.os "linux" }}
@@ -23,20 +21,12 @@ Match exec "[ -z \"$SSH_CONNECTION\" ] || [ ! -S \"$SSH_AUTH_SOCK\" ]"
   {{- end }}
 {{- end }}
 
-Host *
-  IdentitiesOnly yes  # offer only the keys listed below, not everything in the agent
-
 # Homelab hosts — list shared with yazi's vfs.toml via .chezmoidata sshHosts;
 # user/port from .chezmoi.toml [data].
 Host {{ .sshHosts | join " " }}
   Port {{ .port }}
   User {{ .user }}
   IdentityFile ~/.ssh/norville_at_chikyu.pub
-
-# Linux workstations running sshd (.chezmoidata sshWorkstations): forward the
-# 1Password agent so onward hops (homelab nodes, GitHub) sign on this client.
-Host {{ .sshWorkstations | join " " }}
-  ForwardAgent yes
 
 # NAS appliances whose vendor sshd has no post-quantum key exchange
 # (.chezmoidata sshLegacyKexHosts): silence only that warning.
