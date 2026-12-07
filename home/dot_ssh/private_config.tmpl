@@ -5,19 +5,27 @@
 # authentication. IdentityFile points to the public key — the agent matches
 # it to the corresponding private key it holds and signs the challenge.
 # IdentitiesOnly prevents the agent from offering other unrelated keys.
+#
+# Terminal machines (.chezmoidata sshTerminals) have no 1Password and so no
+# .pub files: they get neither IdentitiesOnly nor IdentityFile, and ssh offers
+# every key in the agent forwarded from the workstation instead. That is fine
+# while the agent holds fewer keys than sshd's MaxAuthTries (default 6) —
+# revisit this if keys are added.
 # =============================================================================
 
 # Options newer than some clients' ssh (e.g. macOS's bundled OpenSSH) — ignored
 # instead of failing the whole config. Must come before the options it covers.
 IgnoreUnknown WarnWeakCrypto
+{{- if ne .machine "terminal" }}
 
 Host *
   IdentitiesOnly yes  # offer only the keys listed below, not everything in the agent
-{{- if eq .machine "workstation" }}
-  {{- if eq .chezmoi.os "darwin" }}
+  {{- if eq .machine "workstation" }}
+    {{- if eq .chezmoi.os "darwin" }}
   IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
-  {{- else if eq .chezmoi.os "linux" }}
+    {{- else if eq .chezmoi.os "linux" }}
   IdentityAgent ~/.1password/agent.sock
+    {{- end }}
   {{- end }}
 {{- end }}
 
@@ -26,18 +34,32 @@ Host *
 Host {{ .sshHosts | join " " }}
   Port {{ .port }}
   User {{ .user }}
+{{- if ne .machine "terminal" }}
   IdentityFile ~/.ssh/norville_at_chikyu.pub
+{{- end }}
+{{- if eq .machine "workstation" }}
+
+# Terminal machines (.chezmoidata sshTerminals): forward the 1Password agent so
+# onward hops (GitHub, other homelab hosts) sign on this workstation. Root on
+# the remote host can use the agent while the session is open — never forward
+# it to the rest of the homelab.
+Host {{ .sshTerminals | join " " }}
+  ForwardAgent yes
+{{- end }}
 
 # NAS appliances whose vendor sshd has no post-quantum key exchange
 # (.chezmoidata sshLegacyKexHosts): silence only that warning.
 Host {{ .sshLegacyKexHosts | join " " }}
   WarnWeakCrypto no-pq-kex
 
+{{- if ne .machine "terminal" }}
+
 Host github.com
   IdentityFile ~/.ssh/norville_at_github.pub
 
 Host codeberg.org
   IdentityFile ~/.ssh/norville_at_codeberg.pub
+{{- end }}
 {{- if eq .chezmoi.hostname "minato" }}
 
 # Kasm VM on minato's libvirt NAT network (192.168.122.0/24) — reachable only

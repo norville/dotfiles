@@ -32,11 +32,12 @@ operating systems and architectures.
 
 **`init`/`apply` split**: bootstrap runs `chezmoi init` and `chezmoi apply` as two
 calls rather than a single `chezmoi init --apply`. `init` renders
-`.chezmoi.toml.tmpl`, where `promptStringOnce` may ask for the machine type; chezmoi
-writes that prompt — and its raw-mode character echo — to **stdout**. `bdb_exec`
-pipes stdout through the logger (`… 2>&1 | _bdb_log_output`), which would swallow the
-prompt and leave it invisible while it blocked on input. So `init` is run with stdout
-and stderr routed to the terminal (`>&3 2>&3`), and only `apply` — the phase that runs
+`.chezmoi.toml.tmpl`. Machine-type detection there no longer prompts, but chezmoi
+writes any interactive prompt — and its raw-mode character echo — to **stdout**, and
+`bdb_exec` pipes stdout through the logger (`… 2>&1 | _bdb_log_output`), which would
+swallow it and leave it invisible while it blocked on input. A failed render (e.g. an
+unsupported distro) must also show its message. So `init` is run with stdout and
+stderr routed to the terminal (`>&3 2>&3`), and only `apply` — the phase that runs
 the install scripts and produces log-worthy output — goes through `bdb_exec`.
 
 **Does NOT**:
@@ -80,8 +81,11 @@ apt repos), which owns both their install and the service enable.
 
 This file also holds `sshHosts` — the shared homelab host list (see [SSH Key
 Management](#ssh-key-management)) — consumed by both `dot_ssh/private_config.tmpl`
-and `dot_config/yazi/vfs.toml.tmpl`. It is loaded automatically as template data at
-apply time (but, like package data, **not** during `chezmoi init`).
+and `dot_config/yazi/vfs.toml.tmpl`, and `sshTerminals`, the subset of those hosts
+that are `terminal` machines (consumed by machine-type detection and the ssh client
+config). It is loaded automatically as template data at apply time (but, like package
+data, **not** during `chezmoi init` — so `.chezmoi.toml.tmpl` reads `sshTerminals`
+with `include ".chezmoidata.toml" | fromToml` instead).
 
 This file is a chezmoi special file (starts with `.chezmoi`) — not deployed to `~/`.
 
@@ -241,9 +245,10 @@ Package lists are **not** exported here — scripts and `brewfile.tmpl` filter `
 | `linux-arch` | ✓ | — | — | auto |
 | `linux-cachyos` | ✓ | — | — | auto |
 | `linux-fedora` | ✓ | — | — | auto |
-| `linux-ubuntu` | ✓ | ✓ | ✓ | graphical session env vars → workstation; else `promptStringOnce` |
-| `linux-debian` | — | ✓ | ✓ | always `promptStringOnce` |
-| `linux-rocky` | — | ✓ | ✓ | always `promptStringOnce` |
+| `linux-ubuntu` | ✓ | ✓ | ✓ | listed in `sshTerminals` → terminal; graphical session env vars → workstation; else server |
+| `linux-debian` | — | ✓ | ✓ | listed in `sshTerminals` → terminal; else server |
+| `linux-rocky` | — | ✓ | ✓ | listed in `sshTerminals` → terminal; else server |
+| any other Linux | — | — | — | `chezmoi init` fails: unsupported distro |
 
 #### OS / Distro → Package Manager
 
@@ -258,13 +263,18 @@ Package lists are **not** exported here — scripts and `brewfile.tmpl` filter `
 | `linux-rocky` | `dnf` | dnf |
 
 **Machine type detection**: `darwin`, `linux-arch`, `linux-cachyos`, and `linux-fedora`
-are always `workstation`. `linux-ubuntu` resolves to `workstation` if a graphical session
-is detected (via `XDG_SESSION_TYPE` / `DISPLAY` / `WAYLAND_DISPLAY`); otherwise
-`promptStringOnce` asks the user to choose `terminal` or `server`. `linux-debian` and
-`linux-rocky` always prompt (never `workstation`). The answer is cached so subsequent
-`chezmoi apply` runs don't re-prompt. During bootstrap this prompt is rendered by
-`chezmoi init`, which bootstrap runs routed to the terminal (`>&3 2>&3`) so it stays
-visible — see the `init`/`apply` split under the Bootstrap Phase.
+are always `workstation`. On `linux-debian`, `linux-rocky` and `linux-ubuntu`, a host
+whose short hostname (`.chezmoi.hostname`) is listed in `.chezmoidata.toml`
+`sshTerminals` is a `terminal`; otherwise `linux-ubuntu` resolves to `workstation` if a
+graphical session is detected (via `XDG_SESSION_TYPE` / `DISPLAY` / `WAYLAND_DISPLAY`),
+and everything else is a `server`. Detection is fully automatic — there is no prompt.
+Any other Linux distro makes `chezmoi init` fail with a message naming the detected
+`osid`, before any config is written. Init also fails if an `sshTerminals` entry is
+missing from `sshHosts`.
+
+The result is stored in the generated config, so a change to `sshTerminals` takes
+effect on a host only at its next `chezmoi init`, not on `apply`. A host that answered
+`terminal` at the old prompt but is not listed becomes a `server` when it re-inits.
 
 **`terminal` and `server` are Linux-only.** `darwin` unconditionally resolves to
 `workstation` (see the table above — no `✓` under terminal/server for `darwin`), so a
@@ -377,7 +387,7 @@ bdb_bootstrap.sh
   ├── Detect OS & distribution
   ├── Update system packages (prompted)
   ├── Install git + chezmoi
-  ├── chezmoi init norville          (→ terminal: machine-type prompt visible)
+  ├── chezmoi init norville          (→ terminal: prompts/errors visible)
   └── chezmoi apply                  (→ bdb_exec: logged)
               │
               ▼
@@ -774,6 +784,22 @@ via the SSH agent (`$SSH_AUTH_SOCK`, pointed at the 1Password agent per-OS by
 `~/.zshrc`), so no `identity_agent`/key path is hard-coded in `vfs.toml.tmpl`. To
 add/remove a homelab host, edit `sshHosts` only.
 
+### Agent forwarding to terminals
+
+`terminal` machines are headless dev boxes that workstations log in to over ssh/sftp.
+They are listed in `.chezmoidata.toml` as `sshTerminals` (each must also be in
+`sshHosts`), and on workstations `private_config.tmpl` renders a
+`Host {{ .sshTerminals | join " " }}` stanza with `ForwardAgent yes`, so onward hops
+from the terminal (GitHub, other homelab hosts) sign with the workstation's
+1Password agent. Root on the remote host can use a forwarded agent while the session
+is open, so the agent is forwarded **only** to listed hosts.
+
+A terminal has no 1Password, so its `.pub` files are never deployed (`lookPath "op"`
+gate). Its `~/.ssh/config` therefore drops `IdentitiesOnly` and every `IdentityFile`
+line, and ssh offers each key in the forwarded agent in turn. That works while the
+agent holds fewer keys than sshd's `MaxAuthTries` (default 6) — revisit if keys are
+added. `~/.zshrc` keeps a valid forwarded `$SSH_AUTH_SOCK` as-is.
+
 ### NAS hosts without post-quantum key exchange
 
 OpenSSH 10.1+ warns when a connection doesn't use a post-quantum key exchange. The
@@ -876,7 +902,10 @@ trap 'rm -rf "$_TMP"; bdb_cleanup' EXIT
    on next render — no per-host edits
 3. Hosts share `user`/`port` and the `norville_at_chikyu.pub` key; a host needing a
    different login/port/key is not a `sshHosts` member — give it its own stanza
-4. Commit with `feat(ssh): add <host> to homelab hosts`
+4. If the host is a `terminal` machine (headless dev box you log in to), also add it
+   to `sshTerminals`: it is then detected as `terminal` at its next `chezmoi init`, and
+   workstations forward their agent to it. Never add other hosts there
+5. Commit with `feat(ssh): add <host> to homelab hosts`
 
 ### Updating the Keybinding Cheatsheets
 

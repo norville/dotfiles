@@ -242,8 +242,11 @@ The dotfiles automatically detect and use the appropriate package manager:
 
 Three machine types are supported. `workstation` is auto-detected on macOS, Arch, CachyOS,
 and Fedora, or when a graphical session is detected on Ubuntu. On Debian, Rocky Linux, and
-headless Ubuntu the user is prompted for `terminal` or `server` on first `chezmoi init`
-(shown interactively during bootstrap); the answer is cached for later applies.
+headless Ubuntu, a host listed in `sshTerminals` (`.chezmoidata.toml`) is a `terminal`
+and every other host is a `server` — there is no prompt. Other Linux distros are
+unsupported: `chezmoi init` stops with an error. Workstations forward their SSH agent
+to `sshTerminals` hosts, so your keys are available there. The type is decided at
+`chezmoi init`, so re-run it on a host after changing the list.
 
 `terminal` and `server` are **Linux-only** — macOS always resolves to `workstation`.
 

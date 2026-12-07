@@ -3,7 +3,7 @@
 # =============================================================================
 # Single source of truth for shared data, loaded automatically into every
 # template at apply time (but NOT during `chezmoi init`). Two sections:
-#   1. sshHosts     — the shared homelab host list (below)
+#   1. sshHosts & co — the shared homelab host lists (below)
 #   2. [[package]]  — the package matrix (further down)
 # This file is a chezmoi special file (starts with `.chezmoi`), never deployed.
 # =============================================================================
@@ -28,6 +28,19 @@ sshHosts = [
   "shukaku",
   "songoku"
 ]
+
+# sshTerminals — the sshHosts that are `terminal` machines: headless dev boxes
+# that workstations log in to with ssh/sftp. Consumed by:
+# - .chezmoi.toml.tmpl — a Linux host whose short hostname is listed here is
+#   detected as `terminal` (every other headless Linux host is a `server`).
+#   It is read there with `include`, because chezmoidata is not template data
+#   during `chezmoi init`; a change takes effect on a host at its next init.
+# - dot_ssh/private_config.tmpl — workstations forward their 1Password agent to
+#   these hosts, so onward hops (GitHub, other homelab hosts) sign on the
+#   workstation. Root on the remote host can use a forwarded agent while the
+#   session is open, so never list a host you don't fully trust.
+# Every entry must also be in sshHosts (init fails otherwise).
+sshTerminals = ["orochimaru"]
 
 # sshLegacyKexHosts — the sshHosts whose sshd offers no post-quantum key exchange
 # (Synology DSM bundles OpenSSH 8.2 — PQ kex needs >= 8.5 — and it can't be

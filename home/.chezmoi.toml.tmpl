@@ -75,37 +75,45 @@
 {{- /* ========================================================================== */ -}}
 {{- /* Machine Type Detection                                                     */ -}}
 {{- /* ========================================================================== */ -}}
-{{- /* Values: workstation | terminal | server                                    */ -}}
+{{- /* Values: workstation | terminal | server — fully automatic, no prompt.      */ -}}
 {{- /*                                                                            */ -}}
-{{- /* darwin, arch, cachyos, fedora → always workstation (no prompt)             */ -}}
-{{- /* ubuntu → workstation if a graphical session is detected; else prompt       */ -}}
-{{- /* debian, rocky → always prompt (never workstation)                          */ -}}
+{{- /* darwin, arch, cachyos, fedora → always workstation                         */ -}}
+{{- /* debian, rocky, ubuntu:                                                     */ -}}
+{{- /*   hostname listed in .chezmoidata sshTerminals → terminal                  */ -}}
+{{- /*   ubuntu with a graphical session              → workstation               */ -}}
+{{- /*   anything else                                → server                    */ -}}
+{{- /* any other Linux distro → init fails (unsupported)                          */ -}}
+{{- /*                                                                            */ -}}
+{{- /* .chezmoidata.toml is not template data during `chezmoi init`, so the host  */ -}}
+{{- /* lists are read from the source file directly.                             */ -}}
+
+{{- $shared := include ".chezmoidata.toml" | fromToml -}}
+{{- range $shared.sshTerminals -}}
+  {{- if not (has . $shared.sshHosts) -}}
+    {{- fail (printf "sshTerminals entry %q is not in sshHosts — add it there too (.chezmoidata.toml)" .) -}}
+  {{- end -}}
+{{- end -}}
 
 {{- $machine := "" -}}
 {{- if eq .chezmoi.os "darwin" -}}
   {{- $machine = "workstation" -}}
 {{- else if or (eq $osid "linux-arch") (eq $osid "linux-cachyos") (eq $osid "linux-fedora") -}}
   {{- $machine = "workstation" -}}
-{{- else if eq $osid "linux-ubuntu" -}}
-  {{- if or (eq (env "XDG_SESSION_TYPE") "x11")
-            (eq (env "XDG_SESSION_TYPE") "wayland")
-            (ne (env "DISPLAY") "")
-            (ne (env "WAYLAND_DISPLAY") "") -}}
+{{- else if or (eq $osid "linux-debian") (eq $osid "linux-rocky") (eq $osid "linux-ubuntu") -}}
+  {{- if has .chezmoi.hostname $shared.sshTerminals -}}
+    {{- $machine = "terminal" -}}
+  {{- else if and (eq $osid "linux-ubuntu")
+                  (or (eq (env "XDG_SESSION_TYPE") "x11")
+                      (eq (env "XDG_SESSION_TYPE") "wayland")
+                      (ne (env "DISPLAY") "")
+                      (ne (env "WAYLAND_DISPLAY") "")) -}}
     {{- $machine = "workstation" -}}
   {{- else -}}
-    {{- $machine = promptStringOnce . "machine" "Machine type [terminal/server]" -}}
+    {{- $machine = "server" -}}
   {{- end -}}
-{{- else if or (eq $osid "linux-debian") (eq $osid "linux-rocky") -}}
-  {{- $machine = promptStringOnce . "machine" "Machine type [terminal/server]" -}}
 {{- else -}}
-  {{- $machine = "terminal" -}}
-{{- end -}}
-
-{{- /* Only the two prompt answers can be invalid; auto-detection always yields   */ -}}
-{{- /* workstation or terminal. Reject any other entry (typos) so init fails fast */ -}}
-{{- /* rather than producing a machine with no matching deployment scope.         */ -}}
-{{- if not (has $machine (list "workstation" "terminal" "server")) -}}
-  {{- fail (printf "invalid machine type %q — must be 'terminal' or 'server'" $machine) -}}
+  {{- /* Unsupported distro: stop init before any config is written. */ -}}
+  {{- fail (printf "unsupported OS %q — these dotfiles support darwin, linux-arch, linux-cachyos, linux-debian, linux-fedora, linux-rocky and linux-ubuntu (see ARCHITECTURE.md, \"OS / Distro → Machine Type\")" $osid) -}}
 {{- end -}}
 
 {{- /* ========================================================================== */ -}}

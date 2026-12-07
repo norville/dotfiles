@@ -420,11 +420,12 @@ init_dotfiles() {
         return 0
     fi
 
-    # init renders .chezmoi.toml.tmpl, which on Debian, Rocky and headless
-    # Ubuntu calls promptStringOnce for the machine type. chezmoi writes that
-    # prompt — and its raw-mode character echo — to stdout, so route stdout and
-    # stderr to the terminal (fd 3); bdb_exec's log pipe would swallow both,
-    # leaving an invisible prompt. apply runs the install scripts and is logged.
+    # init renders .chezmoi.toml.tmpl. Machine-type detection there no longer
+    # prompts, but init stays on the terminal (fd 3) rather than in bdb_exec's
+    # log pipe: chezmoi writes any interactive prompt (and its raw-mode echo)
+    # to stdout, which the pipe would swallow, and a failed render (e.g. an
+    # unsupported distro) must show its message. apply runs the install
+    # scripts and is logged.
     bdb_action "Initializing chezmoi with dotfiles"
     if chezmoi init --branch "${CHEZMOI_BRANCH}" "${GITHUB_USER}" >&3 2>&3 &&
         bdb_exec "Applying dotfiles configuration" chezmoi apply; then
