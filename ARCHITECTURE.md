@@ -127,15 +127,20 @@ and it has no OpenTofu apt repo. Since the matrix is static data with no access 
   LazyVim needs >= 0.11.2 (it clones its plugins, then aborts). The shared helper
   **`bdb_install_nvim_release`** (in `bdb_helpers.sh`) unpacks
   `nvim-linux-arm64.tar.gz` to `/opt/nvim-linux-arm64` and links
-  `/usr/local/bin/nvim`. `00-install-core` runs it for the first install and the
-  `chezmoi update` hook keeps it current; it is idempotent. It also removes Debian's
+  `/usr/local/bin/nvim` (and restores the link if it goes missing). It runs only on
+  an arm64 userland (`dpkg --print-architecture`; upstream has no armhf build).
+  `00-install-core` runs it for the first install and the `chezmoi update` hook keeps
+  it current; it is idempotent. It also removes Debian's
   `neovim` package if present, because that package registers itself as the `vim`
   alternative (same priority as `vim.basic`), so `vim` could start the old nvim
   with the LazyVim config.
 - `aptAdd` and `release` entries carry their snap entry's name and follow its
-  `machines`, so a Pi server gets none of them (no nvim/lazygit/rustup).
+  `machines`, so a Pi server gets none of them (no nvim/lazygit/rustup). A `release`
+  entry with no helper in `bdb_helpers.sh` fails the render of `00-install-core`.
 - The entire **snap pass is skipped**; the only remaining snap, **`chezmoi`**, is
-  installed from its official **arm64 `.deb`** (downloaded and handed to apt — no
+  installed from its official **`.deb`** for the userland's architecture
+  (`dpkg --print-architecture`: arm64, or armhf on 32-bit Raspberry Pi OS, whose
+  64-bit kernel makes `uname -m` report aarch64; downloaded and handed to apt — no
   `curl | sh`, no snap), keeping it dpkg-managed. The shared helper
   **`bdb_install_chezmoi_deb`** (in `bdb_helpers.sh`) does this for both
   `bdb_bootstrap.sh` (initial install) and the `chezmoi update` hook (which keeps

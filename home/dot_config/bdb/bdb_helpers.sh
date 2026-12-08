@@ -243,11 +243,12 @@ bdb_has_cmd() {
 # CHEZMOI BINARY (Raspberry Pi)
 # =============================================================================
 # On Raspberry Pi we keep the system snap-free, and chezmoi is not in Debian apt,
-# so it is installed from its official arm64 .deb instead of snap. This single
-# implementation is shared by bdb_bootstrap.sh (initial install) and the chezmoi
-# update hook (keeping the binary current). We download the .deb and hand it to
-# apt — no snap, no `curl | sh` — so chezmoi stays dpkg-managed. Idempotent: it
-# (re)installs only when chezmoi is absent or older than the latest release.
+# so it is installed from its official .deb (for the Pi's dpkg architecture)
+# instead of snap. This single implementation is shared by bdb_bootstrap.sh
+# (initial install) and the chezmoi update hook (keeping the binary current).
+# We download the .deb and hand it to apt — no snap, no `curl | sh` — so
+# chezmoi stays dpkg-managed. Idempotent: it (re)installs only when chezmoi is
+# absent or older than the latest release.
 bdb_install_chezmoi_deb() {
     local latest installed deb tmp
     # Under the callers' `set -euo pipefail`, a failed curl would trip errexit
@@ -264,8 +265,11 @@ bdb_install_chezmoi_deb() {
     fi
 
     if bdb_has_cmd "chezmoi"; then
+        # `|| installed=""`: a chezmoi that can't run must lead to a reinstall,
+        # not trip errexit in the assignment (same reasoning as for `latest`).
         installed="$(chezmoi --version 2>/dev/null \
-            | sed -n 's/.*version v\{0,1\}\([0-9][^, ]*\).*/\1/p' | head -n1)"
+            | sed -n 's/.*version v\{0,1\}\([0-9][^, ]*\).*/\1/p')" \
+            || installed=""
         if [[ "${installed}" == "${latest}" ]]; then
             bdb_success "chezmoi already current (${installed})"
             return 0
@@ -273,7 +277,10 @@ bdb_install_chezmoi_deb() {
     fi
 
     tmp="$(mktemp -d)"
-    deb="chezmoi_${latest}_linux_arm64.deb"
+    # The userland's architecture, not the kernel's: 32-bit Raspberry Pi OS runs
+    # a 64-bit kernel (uname -m = aarch64) with armhf packages. Upstream's .deb
+    # names use dpkg's architecture names (arm64, armhf, armel, amd64, ...).
+    deb="chezmoi_${latest}_linux_$(dpkg --print-architecture).deb"
     if curl -fsSL -o "${tmp}/${deb}" \
         "https://github.com/twpayne/chezmoi/releases/download/v${latest}/${deb}"; then
         if ! bdb_exec "Installing chezmoi ${latest} (.deb)" sudo apt-get install -y "${tmp}/${deb}"; then
@@ -306,10 +313,13 @@ bdb_install_chezmoi_deb() {
 bdb_install_nvim_release() {
     local prefix="/opt/nvim-linux-arm64"
     local tarball="nvim-linux-arm64.tar.gz"
-    local latest installed tmp
+    local latest installed tmp arch
 
-    if [[ "$(uname -m)" != "aarch64" ]]; then
-        bdb_warn "No upstream Neovim build for $(uname -m) - skipping Neovim"
+    # The userland's architecture, not the kernel's (see bdb_install_chezmoi_deb).
+    # Upstream ships no armhf build, and Debian's 0.10 can't run LazyVim anyway.
+    arch="$(dpkg --print-architecture)"
+    if [[ "${arch}" != "arm64" ]]; then
+        bdb_warn "No upstream Neovim build for ${arch} - skipping Neovim"
         return 0
     fi
 
@@ -327,8 +337,11 @@ bdb_install_nvim_release() {
     fi
 
     if [[ -x "${prefix}/bin/nvim" ]]; then
+        # `|| installed=""`: a broken install must lead to a reinstall, not trip
+        # errexit in the assignment.
         installed="$("${prefix}/bin/nvim" --version 2>/dev/null \
-            | sed -n 's/^NVIM v\{0,1\}\([0-9][^ ]*\).*/\1/p' | head -n1)"
+            | sed -n 's/^NVIM v\{0,1\}\([0-9][^ ]*\).*/\1/p')" \
+            || installed=""
     fi
 
     if [[ "${installed:-}" == "${latest}" ]]; then
@@ -357,9 +370,14 @@ bdb_install_nvim_release() {
             return 1
         fi
         rm -rf "${tmp}"
+        bdb_success "Neovim ${latest} installed"
+    fi
+
+    # On both paths: a current /opt tree is no use if the link went missing.
+    # Checked first, so a current install stays sudo-free.
+    if [[ "$(readlink /usr/local/bin/nvim 2>/dev/null)" != "${prefix}/bin/nvim" ]]; then
         bdb_exec "Linking /usr/local/bin/nvim" \
             sudo ln -sfn "${prefix}/bin/nvim" /usr/local/bin/nvim || return 1
-        bdb_success "Neovim ${latest} installed"
     fi
 
     if dpkg-query -W -f='${Status}' neovim 2>/dev/null | grep -q "install ok installed"; then

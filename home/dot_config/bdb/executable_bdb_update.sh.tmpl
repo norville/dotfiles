@@ -72,10 +72,17 @@ fi
 {{- /* Server machines: only package upgrades above — skip everything below. */ -}}
 {{- if ne .machine "server" }}
   {{- /* RPi nvim is an upstream release (.rpi.release), not covered by the */ -}}
-  {{- /* system upgrade above — refresh it to the latest release here. */ -}}
-  {{- /* Non-fatal, like the chezmoi refresh above. */ -}}
-  {{- if and .isRPi (has "nvim" .rpi.release) }}
+  {{- /* system upgrade above — refresh it to the latest release here, on */ -}}
+  {{- /* the same machine types as 00-install-core (the matrix entry's */ -}}
+  {{- /* machines). Non-fatal, like the chezmoi refresh above. */ -}}
+  {{- if .isRPi }}
+    {{- range $name := .rpi.release }}
+      {{- range $.package }}
+        {{- if and (eq .name $name) (eq $name "nvim") (has $.machine .machines) }}
 bdb_install_nvim_release || bdb_warn "Neovim not updated - continuing with the other updates"
+        {{- end }}
+      {{- end }}
+    {{- end }}
   {{- end }}
 
 # -----------------------------------------------------------------------------

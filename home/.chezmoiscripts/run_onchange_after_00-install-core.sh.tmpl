@@ -166,17 +166,27 @@ else
 fi
     {{- else }}
 bdb_info "Raspberry Pi: snap-free — lazygit/rustup via apt, nvim via upstream release, chezmoi via .deb"
+      {{- /* .rpi.release names on this machine type (their matrix entry's */ -}}
+      {{- /* machines). A name with no installer fails the render, so a typo */ -}}
+      {{- /* or a new entry without a helper can't be skipped silently. */ -}}
+      {{- $release := list }}
+      {{- range $name := .rpi.release }}
+        {{- if not (has $name (list "nvim")) }}
+          {{- fail (printf "[rpi].release entry %q has no installer in bdb_helpers.sh (.chezmoidata.toml)" $name) }}
+        {{- end }}
+        {{- range $.package }}
+          {{- if and (eq .name $name) (has $.machine .machines) }}
+            {{- $release = append $release $name }}
+          {{- end }}
+        {{- end }}
+      {{- end }}
+      {{- if $release }}
 
 # -----------------------------------------------------------------------------
 # Upstream releases (RPi: Debian's build is too old — .rpi.release)
 # -----------------------------------------------------------------------------
-      {{- range $name := .rpi.release }}
-        {{- range $.package }}
-          {{- if and (eq .name $name) (has $.machine .machines) }}
-            {{- if eq $name "nvim" }}
+        {{- if has "nvim" $release }}
 bdb_install_nvim_release
-            {{- end }}
-          {{- end }}
         {{- end }}
       {{- end }}
     {{- end }}
