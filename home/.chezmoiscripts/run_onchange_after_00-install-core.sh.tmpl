@@ -119,10 +119,15 @@ APT_PACKAGES=(
         {{- end }}
       {{- end }}
     {{- end }}
-    {{- /* On RPi (no snapd), install these natively via apt instead of snap. */ -}}
+    {{- /* On RPi (no snapd), install these natively via apt instead of snap, */ -}}
+    {{- /* on the machine types of their snap entry in the matrix. */ -}}
     {{- if .isRPi }}
-      {{- range .rpi.aptAdd }}
-    "{{ . }}"
+      {{- range $name := .rpi.aptAdd }}
+        {{- range $.package }}
+          {{- if and (eq .name $name) (has $.machine .machines) }}
+    "{{ $name }}"
+          {{- end }}
+        {{- end }}
       {{- end }}
     {{- end }}
 )
@@ -133,8 +138,9 @@ bdb_exec "Installing APT packages"    sudo apt-get install -y "${APT_PACKAGES[@]
 # -----------------------------------------------------------------------------
 # Snap packages (chezmoi, lazygit, nvim, yazi — absent/outdated in apt)
 # -----------------------------------------------------------------------------
-    {{- /* RPi is kept snap-free: nvim/lazygit/rustup come from apt (.rpi.aptAdd) */ -}}
-    {{- /* and chezmoi from its official .deb (installed by the bootstrap). */ -}}
+    {{- /* RPi is kept snap-free: lazygit/rustup come from apt (.rpi.aptAdd), */ -}}
+    {{- /* nvim from its upstream release (.rpi.release) and chezmoi from its */ -}}
+    {{- /* official .deb (installed by the bootstrap). */ -}}
     {{- if not .isRPi }}
 SNAP_PACKAGES=(
     {{- range .package }}
@@ -159,7 +165,20 @@ else
     bdb_warn "snapd is not installed — skipping: ${SNAP_PACKAGES[*]}"
 fi
     {{- else }}
-bdb_info "Raspberry Pi: snap-free — nvim/lazygit/rustup via apt, chezmoi via .deb"
+bdb_info "Raspberry Pi: snap-free — lazygit/rustup via apt, nvim via upstream release, chezmoi via .deb"
+
+# -----------------------------------------------------------------------------
+# Upstream releases (RPi: Debian's build is too old — .rpi.release)
+# -----------------------------------------------------------------------------
+      {{- range $name := .rpi.release }}
+        {{- range $.package }}
+          {{- if and (eq .name $name) (has $.machine .machines) }}
+            {{- if eq $name "nvim" }}
+bdb_install_nvim_release
+            {{- end }}
+          {{- end }}
+        {{- end }}
+      {{- end }}
     {{- end }}
 
   {{- /* ---------------------------------------------------------------- */ -}}

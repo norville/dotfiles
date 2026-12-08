@@ -45,6 +45,11 @@ bdb_install_chezmoi_deb
 # =============================================================================
 {{- /* Server machines: only package upgrades above — skip everything below. */ -}}
 {{- if ne .machine "server" }}
+  {{- /* RPi nvim is an upstream release (.rpi.release), not covered by the */ -}}
+  {{- /* system upgrade above — refresh it to the latest release here. */ -}}
+  {{- if and .isRPi (has "nvim" .rpi.release) }}
+bdb_install_nvim_release
+  {{- end }}
 
 # -----------------------------------------------------------------------------
 # Update ZSH Plugins (Zinit)

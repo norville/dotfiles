@@ -66,14 +66,20 @@ lanSubnet = "10.0.1.0/24"
 # has no OpenTofu apt repo, so 00-install-core.sh.tmpl remaps the matrix there:
 #   aptSkip — packages to NOT install on RPi (OpenTofu: no Debian apt package).
 #   aptAdd  — install these via apt instead of their snap entries (no snapd on
-#             the Pi). nvim/lazygit/rustup all exist natively in Debian apt.
+#             the Pi). lazygit/rustup both exist natively in Debian apt.
+#   release — install these from their upstream arm64 release instead of their
+#             snap entries: Debian's build is too old. nvim: trixie ships 0.10,
+#             LazyVim needs >= 0.11.2 (bdb_install_nvim_release, bdb_helpers.sh).
+# aptAdd and release entries are named like their snap entry, and they follow
+# that entry's `machines` (a Pi server gets none of them).
 # chezmoi — the last snap — is installed from its official arm64 .deb by the
 # bootstrap (bdb_bootstrap.sh), not snap. Keeping the names here (not hardcoded
 # in the script) preserves .chezmoidata.toml as the single source of truth.
 # -----------------------------------------------------------------------------
 [rpi]
 aptSkip = ["tofu"]
-aptAdd  = ["neovim", "lazygit", "rustup"]
+aptAdd  = ["lazygit", "rustup"]
+release = ["nvim"]
 
 # -----------------------------------------------------------------------------
 # Package Matrix

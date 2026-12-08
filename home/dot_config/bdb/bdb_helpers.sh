@@ -281,6 +281,68 @@ bdb_install_chezmoi_deb() {
 }
 
 # =============================================================================
+# NEOVIM BINARY (Raspberry Pi)
+# =============================================================================
+# Debian's neovim is too old for LazyVim (trixie ships 0.10, LazyVim needs
+# >= 0.11.2: it clones its plugins, then aborts), and the Pi has no snapd. So
+# on the Pi nvim comes from the official arm64 release tarball, unpacked to
+# /opt/nvim-linux-arm64 and linked as /usr/local/bin/nvim. Shared by
+# 00-install-core (first install) and the chezmoi update hook (keeping it
+# current). Idempotent: it (re)installs only when the release is absent or
+# older than the latest one.
+#
+# It also removes Debian's neovim package if present: that package registers
+# itself as the `vim`/`vi` alternative (same priority as vim.basic), so with it
+# installed `vim` can start the old nvim with the LazyVim config.
+bdb_install_nvim_release() {
+    local prefix="/opt/nvim-linux-arm64"
+    local tarball="nvim-linux-arm64.tar.gz"
+    local latest installed tmp
+
+    if [[ "$(uname -m)" != "aarch64" ]]; then
+        bdb_warn "No upstream Neovim build for $(uname -m) - skipping Neovim"
+        return 0
+    fi
+
+    latest="$(curl -fsSL https://api.github.com/repos/neovim/neovim/releases/latest \
+        | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p' | head -n1)"
+    if [[ -z "${latest}" ]]; then
+        bdb_error "Could not determine the latest Neovim version"
+        return 1
+    fi
+
+    if [[ -x "${prefix}/bin/nvim" ]]; then
+        installed="$("${prefix}/bin/nvim" --version 2>/dev/null \
+            | sed -n 's/^NVIM v\{0,1\}\([0-9][^ ]*\).*/\1/p' | head -n1)"
+    fi
+
+    if [[ "${installed:-}" == "${latest}" ]]; then
+        bdb_success "Neovim already current (${installed})"
+    else
+        tmp="$(mktemp -d)"
+        if ! curl -fsSL -o "${tmp}/${tarball}" \
+            "https://github.com/neovim/neovim/releases/download/v${latest}/${tarball}"; then
+            bdb_error "Failed to download ${tarball}"
+            rm -rf "${tmp}"
+            return 1
+        fi
+        bdb_exec "Unpacking Neovim ${latest}" tar -xzf "${tmp}/${tarball}" -C "${tmp}"
+        bdb_exec "Installing Neovim ${latest} to ${prefix}" \
+            sudo bash -c 'rm -rf "$1" && mv "$2" "$1" && chown -R root:root "$1"' \
+            _ "${prefix}" "${tmp}/nvim-linux-arm64"
+        bdb_exec "Linking /usr/local/bin/nvim" \
+            sudo ln -sfn "${prefix}/bin/nvim" /usr/local/bin/nvim
+        rm -rf "${tmp}"
+        bdb_success "Neovim ${latest} installed"
+    fi
+
+    if dpkg-query -W -f='${Status}' neovim 2>/dev/null | grep -q "install ok installed"; then
+        bdb_exec "Removing Debian's neovim package (too old, hijacks vim)" \
+            sudo apt-get remove -y neovim neovim-runtime
+    fi
+}
+
+# =============================================================================
 # SYSTEM UPDATE
 # =============================================================================
 # Single implementation of the system package update, shared by

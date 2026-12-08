@@ -116,7 +116,8 @@ These scripts run automatically during `chezmoi apply` or `chezmoi update`:
 
 System and toolchain updates (`~/.config/bdb/bdb_update.sh`) run as a chezmoi
 `[hooks.update.post]` hook — only after `chezmoi update`, never on plain
-`chezmoi apply`. The hook updates system packages, ZSH plugins, Neovim (LazyVim)
+`chezmoi apply`. The hook updates system packages (on Raspberry Pi also the
+chezmoi `.deb` and the upstream Neovim release), ZSH plugins, Neovim (LazyVim)
 plugins — installing lazy.nvim first on a machine where nvim has never run —
 bat theme cache, font cache, `rustup update`, and `gem update bundler erb`.
 
@@ -235,6 +236,7 @@ The dotfiles automatically detect and use the appropriate package manager:
 |-----------------|-----------------|
 | macOS | Homebrew (formulae + casks) |
 | Debian/Ubuntu | APT + Snap |
+| Raspberry Pi OS | APT (no Snap); Neovim from its upstream arm64 release, chezmoi from its `.deb` |
 | Fedora/Rocky Linux | DNF |
 | Arch/CachyOS | Pacman + AUR (paru) |
 

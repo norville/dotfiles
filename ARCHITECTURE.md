@@ -99,7 +99,7 @@ Same logical tool delivered under a different name per manager:
 | fd | `fd` | — | `fd-find` | — | `fd` | — | `fd-find` |
 | Go | `go` | — | `golang-go` | — | `go` | — | `golang` |
 | Java JDK | `openjdk` | — | `default-jdk` | — | `jdk-openjdk` | — | `java-devel` |
-| Neovim | `neovim` | — | — | `nvim` | `neovim` | — | `neovim` |
+| Neovim | `neovim` | — | — | `nvim` (RPi: upstream release) | `neovim` | — | `neovim` |
 | Node.js | `node` | — | `nodejs` | — | `nodejs` | — | `nodejs` |
 | OpenTofu | `opentofu` | — | `tofu` | — | `opentofu` | — | `opentofu` |
 | rustup | `rustup` | — | — | `rustup` | `rustup` | — | `rustup` |
@@ -120,8 +120,20 @@ and it has no OpenTofu apt repo. Since the matrix is static data with no access 
 
 - **`aptSkip`** (`tofu`) — removed from the apt list; the OpenTofu repo setup is
   skipped too. OpenTofu has no Debian apt package without that repo.
-- **`aptAdd`** (`neovim`, `lazygit`, `rustup`) — installed from apt instead of
-  their snap entries (all three exist natively in Debian apt).
+- **`aptAdd`** (`lazygit`, `rustup`) — installed from apt instead of their snap
+  entries (both exist natively in Debian apt).
+- **`release`** (`nvim`) — installed from the upstream arm64 release instead of its
+  snap entry, because Debian's build is too old: trixie ships Neovim 0.10, and
+  LazyVim needs >= 0.11.2 (it clones its plugins, then aborts). The shared helper
+  **`bdb_install_nvim_release`** (in `bdb_helpers.sh`) unpacks
+  `nvim-linux-arm64.tar.gz` to `/opt/nvim-linux-arm64` and links
+  `/usr/local/bin/nvim`. `00-install-core` runs it for the first install and the
+  `chezmoi update` hook keeps it current; it is idempotent. It also removes Debian's
+  `neovim` package if present, because that package registers itself as the `vim`
+  alternative (same priority as `vim.basic`), so `vim` could start the old nvim
+  with the LazyVim config.
+- `aptAdd` and `release` entries carry their snap entry's name and follow its
+  `machines`, so a Pi server gets none of them (no nvim/lazygit/rustup).
 - The entire **snap pass is skipped**; the only remaining snap, **`chezmoi`**, is
   installed from its official **arm64 `.deb`** (downloaded and handed to apt — no
   `curl | sh`, no snap), keeping it dpkg-managed. The shared helper
@@ -353,7 +365,7 @@ fi
 | `12-config-syncthing` | onchange | ✅ | ✅ | — | Enforce the `<defaults>` block (default folder/device + ignore patterns) in syncthing's `config.xml` (workstation + terminal): locate via `syncthing paths` (macOS: the daemon bundled in `Syncthing.app`; stop/start by quitting/opening the app), generate config if absent (`syncthing generate --home`: 2.x rejects `--config` alone), splice the canonical block, restart the service only when it changes; the rest of the file stays syncthing-owned |
 | `13-config-macos` | onchange | ✅ | — | — | macOS system + app defaults (**darwin/workstation only**, machine-agnostic, idempotent): language, keyboard, trackpad, appearance, screenshots, Finder, dialogs, Dock, Mission Control, window management, shortcuts + per-app tweaks (organised by category); sets the desktop picture to `primary.jpg` (tracked in `Pictures/Wallpapers/`). No-op on Linux |
 | `14-config-system` | onchange | ✅ | ✅ | ✅ | Host-level `/etc` tweaks (**Linux**, no blanket machine gate — each step self-guards): ufw LAN rules for syncthing/LocalSend (`.lanSubnet`, app-profile with explicit-port fallback, only if ufw+app present); systemd-resolved mDNS drop-in from source-only `system/` (**only when Avahi is active**, else `.local` would break); `btrfs-scrub@-.timer` on any btrfs root (**reaches servers**); `WIRELESS_REGDOM` (replace-or-append, only if `/etc/conf.d/wireless-regdom` exists). No-op on macOS |
-| `bdb_update.sh` (hook) | `chezmoi update` only | ✅ | ✅ | ✅ | System packages (all); ZSH plugins + Neovim (LazyVim) plugins — clones lazy.nvim first on a machine where nvim never ran — + caches + `rustup update` + `gem update bundler erb` (non-server) |
+| `bdb_update.sh` (hook) | `chezmoi update` only | ✅ | ✅ | ✅ | System packages (all); chezmoi `.deb` (RPi, all); upstream Neovim release (RPi, non-server); ZSH plugins + Neovim (LazyVim) plugins — clones lazy.nvim first on a machine where nvim never ran — + caches + `rustup update` + `gem update bundler erb` (non-server) |
 
 W = workstation, T = terminal, S = server.
 
