@@ -36,8 +36,9 @@ bdb_update_packages
 {{- /* RPi chezmoi is a standalone .deb (not snap/repo), so the system upgrade */ -}}
 {{- /* above doesn't cover it — refresh it to the latest release here. Runs on */ -}}
 {{- /* every machine type (a headless Pi can be a server). */ -}}
+{{- /* Non-fatal: if GitHub is unreachable, warn and go on with the rest.  */ -}}
 {{- if .isRPi }}
-bdb_install_chezmoi_deb
+bdb_install_chezmoi_deb || bdb_warn "chezmoi not updated - continuing with the other updates"
 {{- end }}
 
 # =============================================================================
@@ -47,8 +48,9 @@ bdb_install_chezmoi_deb
 {{- if ne .machine "server" }}
   {{- /* RPi nvim is an upstream release (.rpi.release), not covered by the */ -}}
   {{- /* system upgrade above — refresh it to the latest release here. */ -}}
+  {{- /* Non-fatal, like the chezmoi refresh above. */ -}}
   {{- if and .isRPi (has "nvim" .rpi.release) }}
-bdb_install_nvim_release
+bdb_install_nvim_release || bdb_warn "Neovim not updated - continuing with the other updates"
   {{- end }}
 
 # -----------------------------------------------------------------------------

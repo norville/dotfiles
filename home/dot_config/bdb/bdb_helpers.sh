@@ -250,8 +250,14 @@ bdb_has_cmd() {
 # (re)installs only when chezmoi is absent or older than the latest release.
 bdb_install_chezmoi_deb() {
     local latest installed deb tmp
+    # Under the callers' `set -euo pipefail`, a failed curl would trip errexit
+    # inside the assignment, before the check below can report it: hence the
+    # `|| latest=""`. No `| head` and no early sed quit: closing the pipe early
+    # would make curl or sed fail (SIGPIPE) and blank a good result. The release
+    # JSON holds exactly one "tag_name", so sed reads it all and prints one line.
     latest="$(curl -fsSL https://api.github.com/repos/twpayne/chezmoi/releases/latest \
-        | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p' | head -n1)"
+        | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p')" \
+        || latest=""
     if [[ -z "${latest}" ]]; then
         bdb_error "Could not determine the latest chezmoi version"
         return 1
@@ -270,7 +276,10 @@ bdb_install_chezmoi_deb() {
     deb="chezmoi_${latest}_linux_arm64.deb"
     if curl -fsSL -o "${tmp}/${deb}" \
         "https://github.com/twpayne/chezmoi/releases/download/v${latest}/${deb}"; then
-        bdb_exec "Installing chezmoi ${latest} (.deb)" sudo apt-get install -y "${tmp}/${deb}"
+        if ! bdb_exec "Installing chezmoi ${latest} (.deb)" sudo apt-get install -y "${tmp}/${deb}"; then
+            rm -rf "${tmp}"
+            return 1
+        fi
         bdb_success "chezmoi ${latest} installed"
     else
         bdb_error "Failed to download ${deb}"
@@ -304,8 +313,14 @@ bdb_install_nvim_release() {
         return 0
     fi
 
+    # Under the callers' `set -euo pipefail`, a failed curl would trip errexit
+    # inside the assignment, before the check below can report it: hence the
+    # `|| latest=""`. No `| head` and no early sed quit: closing the pipe early
+    # would make curl or sed fail (SIGPIPE) and blank a good result. The release
+    # JSON holds exactly one "tag_name", so sed reads it all and prints one line.
     latest="$(curl -fsSL https://api.github.com/repos/neovim/neovim/releases/latest \
-        | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p' | head -n1)"
+        | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p')" \
+        || latest=""
     if [[ -z "${latest}" ]]; then
         bdb_error "Could not determine the latest Neovim version"
         return 1
@@ -326,19 +341,30 @@ bdb_install_nvim_release() {
             rm -rf "${tmp}"
             return 1
         fi
-        bdb_exec "Unpacking Neovim ${latest}" tar -xzf "${tmp}/${tarball}" -C "${tmp}"
-        bdb_exec "Installing Neovim ${latest} to ${prefix}" \
-            sudo bash -c 'rm -rf "$1" && mv "$2" "$1" && chown -R root:root "$1"' \
-            _ "${prefix}" "${tmp}/nvim-linux-arm64"
-        bdb_exec "Linking /usr/local/bin/nvim" \
-            sudo ln -sfn "${prefix}/bin/nvim" /usr/local/bin/nvim
+        # Each step checks its own result: the update hook calls this helper as
+        # `bdb_install_nvim_release || bdb_warn ...`, and bash turns off errexit
+        # inside anything on the left of `||`.
+        if ! bdb_exec "Unpacking Neovim ${latest}" tar -xzf "${tmp}/${tarball}" -C "${tmp}"; then
+            rm -rf "${tmp}"
+            return 1
+        fi
+        # Stage the new tree next to the old one (same filesystem) and only then
+        # swap, so a failed copy never leaves /opt without a working Neovim.
+        if ! bdb_exec "Installing Neovim ${latest} to ${prefix}" \
+            sudo bash -c 'rm -rf "$1.new" && mv "$2" "$1.new" && chown -R root:root "$1.new" && rm -rf "$1" && mv "$1.new" "$1"' \
+            _ "${prefix}" "${tmp}/nvim-linux-arm64"; then
+            rm -rf "${tmp}"
+            return 1
+        fi
         rm -rf "${tmp}"
+        bdb_exec "Linking /usr/local/bin/nvim" \
+            sudo ln -sfn "${prefix}/bin/nvim" /usr/local/bin/nvim || return 1
         bdb_success "Neovim ${latest} installed"
     fi
 
     if dpkg-query -W -f='${Status}' neovim 2>/dev/null | grep -q "install ok installed"; then
         bdb_exec "Removing Debian's neovim package (too old, hijacks vim)" \
-            sudo apt-get remove -y neovim neovim-runtime
+            sudo apt-get remove -y neovim neovim-runtime || return 1
     fi
 }
 
