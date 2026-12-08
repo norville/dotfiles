@@ -48,8 +48,13 @@ fi
 # -----------------------------------------------------------------------------
 # Locate config.xml (cross-platform via `syncthing paths`)
 # -----------------------------------------------------------------------------
+# `syncthing paths` is the 2.x CLI (1.x only has `--paths`); 09-install-syncthing
+# installs 2.x everywhere, Debian/Ubuntu from the official apt repo. Should the
+# lookup still fail, `|| _conf=""` lets the fallback below handle it instead of
+# errexit killing the script. No awk `exit`: closing the pipe early could SIGPIPE
+# syncthing and fail the pipeline.
 _conf="$("${_syncthing}" paths 2>/dev/null |
-    awk '/^Configuration file:/{getline; gsub(/^[ \t]+/, ""); print; exit}')"
+    awk '/^Configuration file:/{getline; gsub(/^[ \t]+/, ""); print}')" || _conf=""
 
 if [[ -z "${_conf}" ]]; then
     # Fallback to the documented default locations.

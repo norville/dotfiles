@@ -9,6 +9,11 @@
 #
 # Workstation (auto) and terminal (prompted) machines only. Idempotent.
 #
+# Syncthing 2.x everywhere: 12-config-syncthing relies on the 2.x CLI
+# (`syncthing paths`). macOS, Arch, Fedora and EPEL 10 ship 2.x; Debian and
+# Ubuntu ship 1.x, so on apt the official repo's `stable-v2` channel is added
+# (pinned above the distro package) and a distro 1.x install is upgraded.
+#
 # Execution: chezmoi apply (only when this file's content changes)
 # Location:  .chezmoiscripts/run_onchange_after_09-install-syncthing.sh.tmpl
 # =============================================================================
@@ -27,6 +32,7 @@ bdb_begin_section "File synchronization (syncthing)"
 # Current state
 # -----------------------------------------------------------------------------
 _installed=false
+_upgrade=false
 {{- if eq .chezmoi.os "darwin" }}
 # The syncthing-app cask ships only Syncthing.app (a menu-bar wrapper that runs
 # its bundled daemon) — no `syncthing` on PATH, so check for the bundle instead.
@@ -40,6 +46,20 @@ _has_login_item() {
 }
 {{- else }}
 if bdb_has_cmd "syncthing"; then _installed=true; fi
+{{- end }}
+{{- if eq .packageManager "apt" }}
+
+# Debian/Ubuntu ship syncthing 1.x: an install only counts once it is 2.x.
+# `|| true`: no syncthing (or an old one) must not trip errexit here.
+_v2=false
+if "${_installed}" \
+    && { syncthing --version 2>/dev/null || true; } | grep -q '^syncthing v2\.'; then
+    _v2=true
+fi
+if "${_installed}" && ! "${_v2}"; then
+    _installed=false
+    _upgrade=true
+fi
 {{- end }}
 
 # Already installed with the service running? Skip without prompting.
@@ -63,8 +83,11 @@ fi
 # Install + enable (auto on workstation; prompt on terminal)
 # -----------------------------------------------------------------------------
 {{- if eq .machine "terminal" }}
-bdb_ask "Install and configure syncthing (file synchronization)?" \
-    || { bdb_warn "Skipped by user"; bdb_end_section; exit 0; }
+# An upgrade (1.x → 2.x) was already accepted once: don't ask again.
+if ! "${_upgrade}"; then
+    bdb_ask "Install and configure syncthing (file synchronization)?" \
+        || { bdb_warn "Skipped by user"; bdb_end_section; exit 0; }
+fi
 {{- end }}
 
 if "${_installed}"; then
@@ -73,6 +96,24 @@ else
 {{- if eq .packageManager "pacman" }}
     bdb_exec "Installing syncthing" sudo pacman -S --needed --noconfirm syncthing
 {{- else if eq .packageManager "apt" }}
+    # Official repo, stable-v2 channel (the distro package is 1.x). The pin
+    # keeps it above the distro package even if Debian ever bumps the epoch.
+    _st_list="/etc/apt/sources.list.d/syncthing.list"
+    _st_key="/etc/apt/keyrings/syncthing-archive-keyring.gpg"
+    _st_pref="/etc/apt/preferences.d/syncthing.pref"
+    if ! grep -qs "apt.syncthing.net/ syncthing stable-v2" "${_st_list}"; then
+        bdb_action "Setting up the syncthing apt repository (stable-v2)"
+        sudo mkdir -p /etc/apt/keyrings
+        bdb_exec "Downloading the syncthing release key" \
+            sudo curl -fsSL -o "${_st_key}" https://syncthing.net/release-key.gpg
+        echo "deb [signed-by=${_st_key}] https://apt.syncthing.net/ syncthing stable-v2" \
+            | sudo tee "${_st_list}" >/dev/null
+        printf 'Package: *\nPin: origin apt.syncthing.net\nPin-Priority: 990\n' \
+            | sudo tee "${_st_pref}" >/dev/null
+        sudo chmod 644 "${_st_key}" "${_st_list}" "${_st_pref}"
+        bdb_success "syncthing repository configured"
+    fi
+    bdb_exec "Updating APT package lists" sudo apt-get update
     bdb_exec "Installing syncthing" sudo apt-get install -y syncthing
 {{- else if eq .packageManager "dnf" }}
     bdb_exec "Installing syncthing" sudo dnf install -y syncthing
@@ -88,6 +129,13 @@ fi
 {{- if eq .chezmoi.os "linux" }}
 # User service — starts on login. No linger: boot-without-login isn't required.
 bdb_exec "Enabling syncthing.service" systemctl --user enable --now syncthing.service
+  {{- if eq .packageManager "apt" }}
+# `enable --now` leaves a running 1.x daemon alone: restart it on the new binary
+# (2.x migrates its database on this first start).
+if "${_upgrade}"; then
+    bdb_exec "Restarting syncthing.service on 2.x" systemctl --user restart syncthing.service
+fi
+  {{- end }}
 {{- else if eq .chezmoi.os "darwin" }}
 # The cask has no `brew services` entry: the app starts at login through a login
 # item, then launches its daemon. Its "Start at Login" preference only registers
