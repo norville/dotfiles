@@ -12,7 +12,7 @@
 # SSH / SFTP hosts
 # -----------------------------------------------------------------------------
 # Shared host list consumed by:
-# - dot_ssh/private_config.tmpl (the `Host` line)
+# - private_dot_ssh/private_config.tmpl (the `Host` line)
 # - dot_config/yazi/vfs.toml.tmpl (one [sftp.<host>] block each).
 # User and port live in .chezmoi.toml ([data].user / [data].port).
 # -----------------------------------------------------------------------------
@@ -35,7 +35,7 @@ sshHosts = [
 #   detected as `terminal` (every other headless Linux host is a `server`).
 #   It is read there with `include`, because chezmoidata is not template data
 #   during `chezmoi init`; a change takes effect on a host at its next init.
-# - dot_ssh/private_config.tmpl — workstations forward their 1Password agent to
+# - private_dot_ssh/private_config.tmpl — workstations forward their 1Password agent to
 #   these hosts, so onward hops (GitHub, other homelab hosts) sign on the
 #   workstation. Root on the remote host can use a forwarded agent while the
 #   session is open, so never list a host you don't fully trust.

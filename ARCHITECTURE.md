@@ -80,7 +80,7 @@ installed by `07-install-darkman` (pacman and dnf only — neither package is av
 apt repos), which owns both their install and the service enable.
 
 This file also holds `sshHosts` — the shared homelab host list (see [SSH Key
-Management](#ssh-key-management)) — consumed by both `dot_ssh/private_config.tmpl`
+Management](#ssh-key-management)) — consumed by both `private_dot_ssh/private_config.tmpl`
 and `dot_config/yazi/vfs.toml.tmpl`, and `sshTerminals`, the subset of those hosts
 that are `terminal` machines (consumed by machine-type detection and the ssh client
 config). It is loaded automatically as template data at apply time (but, like package
@@ -244,7 +244,7 @@ template processing (fresh machine), so list construction is deferred to script 
 | `cpuArch` | `amd64`, `arm64` | CPU architecture |
 | `isARM` / `isIntel` / `isAppleSilicon` / `isRPi` | `true`/`false` | Architecture flags |
 | `email` / `name` | — | User identity for git config etc. |
-| `user` / `port` | `norville`, `25355` | Shared SSH login + port for the homelab hosts (consumed by `dot_ssh/private_config.tmpl` and `dot_config/yazi/vfs.toml.tmpl`) |
+| `user` / `port` | `norville`, `25355` | Shared SSH login + port for the homelab hosts (consumed by `private_dot_ssh/private_config.tmpl` and `dot_config/yazi/vfs.toml.tmpl`) |
 
 Package lists are **not** exported here — scripts and `brewfile.tmpl` filter `.package`
 (from `.chezmoidata.toml`) directly at render time.
@@ -515,7 +515,7 @@ dotfiles/
     ├── dot_vim/
     ├── Pictures/Cheatsheets/       # Generated keybinding cheatsheets (tools/cheatsheets)
     ├── Pictures/Wallpapers/        # primary.jpg, secondary.jpg (portrait), browser.jpg — tracked in git
-    └── dot_ssh/
+    └── private_dot_ssh/
         ├── private_config.tmpl
         ├── private_norville_at_chikyu.pub.tmpl
         ├── private_ansible_at_chikyu.pub.tmpl
@@ -544,7 +544,7 @@ Implemented via `.chezmoiignore` template conditionals. Source of truth: `.chezm
 | `dot_config/nvim` | `.config/nvim/` | ✓ | ✓ | — | |
 | `dot_config/starship` | `.config/starship/` | ✓ | ✓ | — | |
 | `dot_editorconfig` | `.editorconfig` | ✓ | ✓ | — | |
-| `dot_ssh` | `.ssh/` | ✓ | ✓ | — | `lookPath "op"` guards individual keys |
+| `private_dot_ssh` | `.ssh/` (mode 700) | ✓ | ✓ | — | `lookPath "op"` guards individual keys |
 | `dot_zsh` | `.zsh/` | ✓ | ✓ | — | |
 | `dot_zshrc.tmpl` | `.zshrc` | ✓ | ✓ | — | |
 | `dot_config/darkman` | `.config/darkman/` | ✓ | — | — | GNOME desktop; pacman/dnf only (not available on apt) |
@@ -785,7 +785,7 @@ The homelab hosts are defined **once** as `sshHosts` in `.chezmoidata.toml`, and
 shared login/port live **once** as `user`/`port` in `.chezmoi.toml.tmpl`'s `[data]`.
 Two files consume them so nothing is duplicated:
 
-- `dot_ssh/private_config.tmpl` — a single `Host {{ .sshHosts | join " " }}` stanza
+- `private_dot_ssh/private_config.tmpl` — a single `Host {{ .sshHosts | join " " }}` stanza
   with `Port {{ .port }}` / `User {{ .user }}`.
 - `dot_config/yazi/vfs.toml.tmpl` — one `[sftp.<host>]` block per host
   (`{{ range .sshHosts }}`), each with the shared `user`/`port`.
@@ -902,15 +902,15 @@ trap 'rm -rf "$_TMP"; bdb_cleanup' EXIT
 ### Adding a New SSH Key
 
 1. Store the key in 1Password
-2. Add `dot_ssh/private_<name>.pub.tmpl` using `onepasswordRead`
-3. Add the SSH config stanza to `dot_ssh/private_config.tmpl`
+2. Add `private_dot_ssh/private_<name>.pub.tmpl` using `onepasswordRead`
+3. Add the SSH config stanza to `private_dot_ssh/private_config.tmpl`
 4. Add the target path to the `lookPath "op"` guard in `.chezmoiignore`
 5. Commit all three files together
 
 ### Adding a Homelab Host
 
 1. Add the hostname to `sshHosts` in `.chezmoidata.toml` (the only edit needed)
-2. Both `dot_ssh/private_config.tmpl` and `dot_config/yazi/vfs.toml.tmpl` pick it up
+2. Both `private_dot_ssh/private_config.tmpl` and `dot_config/yazi/vfs.toml.tmpl` pick it up
    on next render — no per-host edits
 3. Hosts share `user`/`port` and the `norville_at_chikyu.pub` key; a host needing a
    different login/port/key is not a `sshHosts` member — give it its own stanza
