@@ -117,7 +117,8 @@ These scripts run automatically during `chezmoi apply` or `chezmoi update`:
 System and toolchain updates (`~/.config/bdb/bdb_update.sh`) run as a chezmoi
 `[hooks.update.post]` hook — only after `chezmoi update`, never on plain
 `chezmoi apply`. The hook updates system packages (on Raspberry Pi also the
-chezmoi `.deb` and the upstream Neovim release), ZSH plugins, Neovim (LazyVim)
+chezmoi `.deb` and the upstream Neovim release), Vim plugins (vim-plug, on every
+machine type), ZSH plugins, Neovim (LazyVim)
 plugins — installing lazy.nvim first on a machine where nvim has never run —
 bat theme cache, font cache, `rustup update`, and `gem update bundler erb`.
 
@@ -271,10 +272,11 @@ This will:
 2. Apply any configuration updates
 3. Run the post-update hook (`~/.config/bdb/bdb_update.sh`)
 4. Update system packages
-5. Update ZSH plugins via Zinit
-6. Rebuild bat theme cache and font cache
-7. Update Rust toolchain (`rustup update`)
-8. Update Ruby user gems (`bundler`, `erb`)
+5. Update Vim plugins via vim-plug (all machine types)
+6. Update ZSH plugins via Zinit and Neovim plugins via LazyVim
+7. Rebuild bat theme cache and font cache
+8. Update Rust toolchain (`rustup update`)
+9. Update Ruby user gems (`bundler`, `erb`)
 
 ### Apply Config Changes Only (No System Updates)
 

@@ -41,6 +41,31 @@ bdb_update_packages
 bdb_install_chezmoi_deb || bdb_warn "chezmoi not updated - continuing with the other updates"
 {{- end }}
 
+# -----------------------------------------------------------------------------
+# Update Vim plugins (vim-plug) — every machine type: vim and ~/.vim are
+# deployed everywhere, and it is the only editor on servers
+# -----------------------------------------------------------------------------
+# ~/.vim/plugins.vim only installs *missing* plugins when vim starts, so without
+# this nothing is ever updated. `vim -es` skips the vimrc unless it is passed
+# with -u, and -N keeps 'nocompatible'. PlugUpgrade updates vim-plug itself;
+# `PlugUpdate --sync` blocks until every plugin is done. stdin is /dev/null so
+# Ex mode can never wait on input. vim-plug raises a harmless E31 in Ex mode
+# when it installs (rather than updates) plugins, so a non-zero exit is only a
+# warning.
+bdb_action "Updating Vim plugins"
+
+if bdb_test_cmd "vim" && [[ -f "${HOME}/.vimrc" ]]; then
+    if bdb_exec "Updating vim-plug and all plugins" \
+        vim -es -N -i NONE -u "${HOME}/.vimrc" \
+            +PlugUpgrade "+PlugUpdate --sync" +qa < /dev/null; then
+        bdb_success "Vim plugins updated"
+    else
+        bdb_warn "vim-plug reported errors (expected on a first install) - check with :PlugStatus"
+    fi
+else
+    bdb_warn "Vim or ~/.vimrc not found - skipping Vim plugin updates"
+fi
+
 # =============================================================================
 # SHELL PLUGIN + APPLICATION UPDATES
 # =============================================================================
