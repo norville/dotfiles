@@ -1,24 +1,21 @@
 # TODO norville/dotfiles
 
 ## Instructions
-Begin each item with `<distro>-<machine>` to indicate to which
-distro/machine it applies to (i.e. `ubuntu-workstation`).
-Allowed values are:
-- `<distro>`
-  - `darwin`
-  - `ubuntu`
-  - `fedora`
-  - `arch`
-  - `cachyos`
-  - `debian`
-  - `rocky`
-  - `all`
-- `<machine>`
-  - `workstation`
-  - `terminal`
-  - `server`
-  - `all`
+Write each item as ``- [ ] `<distro>-<machine>`: <description>``, e.g.
+``- [ ] `ubuntu-workstation`: …``. Tick finished items (`- [x]`) and delete them
+once committed; git history keeps the record.
+
+- `<distro>`: `darwin`, `arch`, `cachyos`, `fedora`, `ubuntu`, `debian`, `rocky`,
+  `rpi` (Raspberry Pi OS), `linux` (every Linux distro), `all`.
+  Combine several with commas: `arch,cachyos`.
+- `<machine>`: `workstation`, `terminal`, `server`, `all`.
+
+Values follow the repo's `osid` (without `linux-`) and `machine`. Valid combinations:
+`darwin`, `arch`, `cachyos` and `fedora` are workstation-only; `debian`, `rocky` and
+`rpi` are terminal or server; `ubuntu` can be any of the three.
 
 ## Features or fixes to implement
 - [ ] `all-workstation`: `fastfetch` logo does not change with distro, it stays `cachyos`'s
-- [ ] `all-all`: add new prompt style that supports console (TTYs), without nerd/unicode fonts. Consider using `bash` only inside console.
+- [ ] `all-all`: add a prompt style for the console (TTYs) that needs no Nerd/Unicode fonts
+- [ ] `linux-all`: consider using `bash` instead of `zsh` inside the console
+- [ ] `cachyos-workstation`: find a better way to reconcile `noctalia` config files
