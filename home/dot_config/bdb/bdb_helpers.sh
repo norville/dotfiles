@@ -387,6 +387,36 @@ bdb_install_nvim_release() {
 }
 
 # =============================================================================
+# ZED (Debian / Ubuntu)
+# =============================================================================
+# Zed has no official apt repo (the third-party debian.griffo.io one now
+# answers 401 to every .deb download), so on apt machines it comes from the
+# official installer: ~/.local/zed.app, linked as ~/.local/bin/zed. User-level,
+# no sudo, and Zed updates itself, so the update hook doesn't touch it.
+# Idempotent: it does nothing when zed is already installed.
+bdb_install_zed() {
+    local tmp
+
+    if bdb_has_cmd "zed" || [[ -x "${HOME}/.local/bin/zed" ]]; then
+        bdb_success "Zed already installed"
+        return 0
+    fi
+
+    tmp="$(mktemp -d)"
+    if ! curl -fsSL -o "${tmp}/install.sh" https://zed.dev/install.sh; then
+        bdb_error "Failed to download the Zed installer"
+        rm -rf "${tmp}"
+        return 1
+    fi
+    if ! bdb_exec "Installing Zed (official installer)" sh "${tmp}/install.sh"; then
+        rm -rf "${tmp}"
+        return 1
+    fi
+    rm -rf "${tmp}"
+    bdb_success "Zed installed to ~/.local/zed.app"
+}
+
+# =============================================================================
 # SYSTEM UPDATE
 # =============================================================================
 # Single implementation of the system package update, shared by

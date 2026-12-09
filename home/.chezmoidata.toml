@@ -82,6 +82,19 @@ aptAdd  = ["lazygit", "rustup"]
 release = ["nvim"]
 
 # -----------------------------------------------------------------------------
+# APT official installers
+# -----------------------------------------------------------------------------
+# Tools with no usable apt package on Debian/Ubuntu, installed by 00-install-core
+# from their official installer on every apt machine (RPi included) whose type
+# is in the entry's `machines`. Keep them out of the entry's `managers` (no "apt").
+#   release — zed: no official apt repo; the third-party debian.griffo.io repo
+#             now answers 401 to every .deb download (bdb_install_zed,
+#             bdb_helpers.sh; installs to ~/.local, Zed updates itself).
+# -----------------------------------------------------------------------------
+[apt]
+release = ["zed"]
+
+# -----------------------------------------------------------------------------
 # Package Matrix
 # -----------------------------------------------------------------------------
 # Edit this section to add, remove, or move packages.
@@ -505,7 +518,7 @@ machines = ["workstation"]
 
 [[package]]
 name     = "zed"
-managers = ["brew-cask", "apt", "pacman", "dnf"]
+managers = ["brew-cask", "pacman", "dnf"]
 machines = ["workstation"]
 
 [[package]]

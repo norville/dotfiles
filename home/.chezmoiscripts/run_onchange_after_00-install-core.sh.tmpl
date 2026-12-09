@@ -91,20 +91,6 @@ else
     bdb_success "Brave Browser repository already configured"
 fi
 
-# Zed — not in official repos; use debian.griffo.io (workstation only)
-if [[ ! -f /etc/apt/trusted.gpg.d/debian.griffo.io.gpg ]]; then
-    bdb_action "Setting up Zed repository"
-    wget -qO- https://debian.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc \
-        | sudo gpg --dearmor --yes -o /etc/apt/trusted.gpg.d/debian.griffo.io.gpg
-    echo "deb https://debian.griffo.io/apt $(lsb_release -sc 2>/dev/null) main" \
-        | sudo tee /etc/apt/sources.list.d/debian.griffo.io.list
-    sudo chmod 644 /etc/apt/trusted.gpg.d/debian.griffo.io.gpg \
-        /etc/apt/sources.list.d/debian.griffo.io.list
-    bdb_success "Zed repository configured"
-else
-    bdb_success "Zed repository already configured"
-fi
-
     {{- end }}
 
 # -----------------------------------------------------------------------------
@@ -191,8 +177,32 @@ bdb_install_nvim_release
       {{- end }}
     {{- end }}
 
+    {{- /* .apt.release: tools with no usable apt package, installed from */ -}}
+    {{- /* their official installer on every apt machine of their matrix */ -}}
+    {{- /* entry's machines. Same fail-on-unknown rule as .rpi.release. */ -}}
+    {{- $aptRelease := list }}
+    {{- range $name := .apt.release }}
+      {{- if not (has $name (list "zed")) }}
+        {{- fail (printf "[apt].release entry %q has no installer in bdb_helpers.sh (.chezmoidata.toml)" $name) }}
+      {{- end }}
+      {{- range $.package }}
+        {{- if and (eq .name $name) (has $.machine .machines) }}
+          {{- $aptRelease = append $aptRelease $name }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+    {{- if $aptRelease }}
+
+# -----------------------------------------------------------------------------
+# Official installers (no usable apt package — .apt.release)
+# -----------------------------------------------------------------------------
+      {{- if has "zed" $aptRelease }}
+bdb_install_zed
+      {{- end }}
+    {{- end }}
+
   {{- /* ---------------------------------------------------------------- */ -}}
-  {{- /* Fedora / Rocky — DNF                                             */ -}}
+  {{- /* Fedora / Rocky — DNF                                           */ -}}
   {{- /* ---------------------------------------------------------------- */ -}}
   {{- else if eq .packageManager "dnf" }}
 

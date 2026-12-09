@@ -108,6 +108,7 @@ Same logical tool delivered under a different name per manager:
 | ImageMagick | `imagemagick-full` | — | — | — | `imagemagick` | — | — |
 | GnuPG | — | — | `gpg` | — | `gnupg` | — | `gnupg2` |
 | 7-Zip | `sevenzip` | — | — | — | `7zip` | — | — |
+| Zed | — | `zed` | — (official installer, `[apt]`) | — | `zed` | — | `zed` |
 
 #### Raspberry Pi overrides (`isRPi`)
 
@@ -148,6 +149,24 @@ and it has no OpenTofu apt repo. Since the matrix is static data with no access 
   It is idempotent: it (re)installs only when chezmoi is absent or behind the latest release.
 
 Package names stay in `.chezmoidata.toml` (`[rpi]`), never hardcoded in the script.
+
+#### APT official installers (`[apt]`)
+
+Some tools have no usable apt package on Debian/Ubuntu. They are listed in
+**`[apt].release`** in `.chezmoidata.toml` and left out of their matrix entry's
+`managers` (no `apt`). `00-install-core` installs them with their official installer on
+every apt machine whose type is in the entry's `machines`. As with `[rpi].release`, an
+entry with no helper in `bdb_helpers.sh` fails the render.
+
+- **`zed`**: Zed has no official apt repo. The third-party `debian.griffo.io` repo, used
+  before, now serves its index but answers 401 to every `.deb` download. Because it also
+  shipped newer builds of eza, fzf, ripgrep, starship and others, apt chose those builds
+  and the whole `apt-get install` failed. **`bdb_install_zed`** runs
+  `https://zed.dev/install.sh`, which installs `~/.local/zed.app` and links
+  `~/.local/bin/zed` (user-level, no sudo). It does nothing when zed is already
+  installed. Zed updates itself, so the `chezmoi update` hook doesn't touch it.
+  Machines that already have the griffo source need it removed by hand:
+  `sudo rm /etc/apt/sources.list.d/debian.griffo.io.list /etc/apt/trusted.gpg.d/debian.griffo.io.gpg`.
 Non-RPi apt machines (Ubuntu) are unaffected — they keep the snap + OpenTofu-repo path.
 
 #### Dual-source packages (pacman + aur)
