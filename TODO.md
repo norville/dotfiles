@@ -19,3 +19,5 @@ Values follow the repo's `osid` (without `linux-`) and `machine`. Valid combinat
 - [ ] `all-all`: add a prompt style for the console (TTYs) that needs no Nerd/Unicode fonts
 - [ ] `linux-all`: consider using `bash` instead of `zsh` inside the console
 - [ ] `cachyos-workstation`: find a better way to reconcile `noctalia` config files
+- [ ] `all-workstation`: add Joplin desktop app to package matrix and configure Dropbox sync with encryption
+- [ ] `all-workstation,terminal`: consider installing Claude Code and Desktop via url
