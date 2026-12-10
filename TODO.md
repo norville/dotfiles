@@ -23,3 +23,7 @@ Values follow the repo's `osid` (without `linux-`) and `machine`. Valid combinat
 - [ ] `all-workstation,terminal`: consider installing Claude Code and Desktop via url
 - [ ] `cachyos-workstation`: fix screenshot keybind, drop `niri` and use `noctalia`
 - [ ] `all-workstation`: fix `zed` terminal, implement dedicated theme and prompt
+- [ ] `all-workstation`: add `Joplin` to package matrix and track its dotfiles:
+  - `~/.config/joplin-desktop/settings.json` except line `api.token`
+  - `~/.config/joplin-desktop/userchrome.css`
+  - `~/.config/joplin-desktop/userstyle.css`
