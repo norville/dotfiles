@@ -21,3 +21,5 @@ Values follow the repo's `osid` (without `linux-`) and `machine`. Valid combinat
 - [ ] `cachyos-workstation`: find a better way to reconcile `noctalia` config files
 - [ ] `all-workstation`: add Joplin desktop app to package matrix and configure Dropbox sync with encryption
 - [ ] `all-workstation,terminal`: consider installing Claude Code and Desktop via url
+- [ ] `cachyos-workstation`: fix screenshot keybind, drop `niri` and use `noctalia`
+- [ ] `all-workstation`: fix `zed` terminal, implement dedicated theme and prompt
