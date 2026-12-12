@@ -27,3 +27,4 @@ Values follow the repo's `osid` (without `linux-`) and `machine`. Valid combinat
   - `~/.config/joplin-desktop/settings.json` except line `api.token`
   - `~/.config/joplin-desktop/userchrome.css`
   - `~/.config/joplin-desktop/userstyle.css`
+- [ ] `linux-workstation`: fix `yazi`'s `vfs.toml`
