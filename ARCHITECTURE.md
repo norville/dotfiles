@@ -517,7 +517,7 @@ dotfiles/
     │   ├── darkman/                    # darkman config.yaml (GNOME workstation only)
     │   ├── delta/                      # Delta pager Tokyo Night config
     │   ├── eza/                        # Eza color theme (downloaded via chezmoiexternal)
-    │   ├── fastfetch/                  # System info screen (Tokyo Night Moon, workstation only)
+    │   ├── fastfetch/                  # System info screen (Tokyo Night Moon, workstation only; templated per OS)
     │   ├── git/                        # Git config, ignore, delta integration
     │   ├── kitty/                      # Kitty config, tab_bar.py, Tokyo Night theme, welcome.session (fastfetch), sessions/
     │   ├── lazygit/                    # Lazygit config with Tokyo Night theme

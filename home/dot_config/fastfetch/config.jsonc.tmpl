@@ -5,23 +5,49 @@
 // Icons are Nerd Font glyphs written as \uXXXX escapes (edit freely).
 // Tree keys: branch \u251c\u2500, last child \u2514\u2500, trunk \u2502.
 // A nested item prefixes trunk + branch (\u2502  \u251c\u2500); last child uses \u2514\u2500.
+//
+// chezmoi template — per platform:
+// - logo: no source, so fastfetch shows the detected OS's built-in logo
+// - os key icon: the distro's Nerd Font glyph (by .osid; tux as fallback)
+// - host: {name} on macOS ({family} is the raw hw.model id, e.g. Mac14,2)
+// - Desktop: `de` on Linux only (no macOS backend); the noctalia line only
+//   where noctalia is installed, otherwise `wm` closes the branch
+// A module that detects nothing is hidden, so only a section's last (\u2514\u2500)
+// child must exist everywhere.
 // =============================================================================
+{{- /* Nerd Font OS glyphs (nerd-fonts glyphnames.json) */}}
+{{- $osIcon := "\\uf17c" }}
+{{- if eq .osid "darwin" }}
+  {{- $osIcon = "\\uf179" }}
+{{- else if eq .osid "linux-arch" }}
+  {{- $osIcon = "\\uf303" }}
+{{- else if eq .osid "linux-cachyos" }}
+  {{- $osIcon = "\\uf385" }}
+{{- else if eq .osid "linux-fedora" }}
+  {{- $osIcon = "\\uf30a" }}
+{{- else if eq .osid "linux-ubuntu" }}
+  {{- $osIcon = "\\uf31b" }}
+{{- else if eq .osid "linux-debian" }}
+  {{- $osIcon = "\\uf306" }}
+{{- else if eq .osid "linux-rocky" }}
+  {{- $osIcon = "\\uf32b" }}
+{{- end }}
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
-  "logo": { "source": "CachyOS", "type": "builtin", "padding": { "top": 1, "right": 3 } },
+  "logo": { "padding": { "top": 1, "right": 3 } },
   "display": {
     "separator": "  ",
     "color": { "keys": "#c099ff", "title": "#82aaff" },
     "percent": { "type": ["num", "num-color"], "color": { "green": "#c3e88d", "yellow": "#ffc777", "red": "#ff757f" } }
   },
   "modules": [
-  { "type": "os", "key": "\uf17c", "format": "{name}", "keyColor": "1;38;2;130;170;255", "outputColor": "1;38;2;130;170;255" },
+  { "type": "os", "key": "{{ $osIcon }}", "format": "{name}", "keyColor": "1;38;2;130;170;255", "outputColor": "1;38;2;130;170;255" },
   { "type": "bootmgr", "key": "\u251c\u2500 \uf011", "format": "{name}" },
   { "type": "kernel", "key": "\u251c\u2500 \uf013", "format": "{release}" },
   { "type": "title", "key": "\u251c\u2500 \uf007", "format": "{user-name}@{host-name}" },
   { "type": "uptime", "key": "\u2514\u2500 \uf017", "format": "{formatted}" },
   { "type": "break" },
-  { "type": "host", "key": "\uf085", "format": "{family} {sku}", "keyColor": "1;38;2;130;170;255", "outputColor": "1;38;2;130;170;255" },
+  { "type": "host", "key": "\uf085", "format": "{{ if eq .osid "darwin" }}{name}{{ else }}{family} {sku}{{ end }}", "keyColor": "1;38;2;130;170;255", "outputColor": "1;38;2;130;170;255" },
   { "type": "cpu", "key": "\u251c\u2500 \uf2db", "format": "{name}" },
   { "type": "memory", "key": "\u251c\u2500 \uefc5", "format": "{total}" },
   { "type": "disk", "key": "\u251c\u2500 \uf0a0", "format": "{size-total} ({filesystem})" },
@@ -36,8 +62,15 @@
   { "type": "break" },
   { "type": "custom", "format": "\uf108  Desktop", "outputColor": "1;38;2;130;170;255" },
   { "type": "lm", "key": "\u251c\u2500 \uf090" },
+{{- if ne .osid "darwin" }}
+  { "type": "de", "key": "\u251c\u2500 \uf108" },
+{{- end }}
+{{- if lookPath "noctalia" }}
   { "type": "wm", "key": "\u251c\u2500 \uf2d2" },
-  { "type": "command", "key": "\u2514\u2500 \ued32", "text": "command -v noctalia >/dev/null 2>&1 && noctalia --version | sed -E 's/^noctalia (v[0-9.]+).*/Noctalia \\1/'" },
+  { "type": "command", "key": "\u2514\u2500 \ued32", "text": "noctalia --version | sed -E 's/^noctalia (v[0-9.]+).*/Noctalia \\1/'" },
+{{- else }}
+  { "type": "wm", "key": "\u2514\u2500 \uf2d2" },
+{{- end }}
   { "type": "break" },
   { "type": "custom", "format": "\uf489  Terminal", "outputColor": "1;38;2;130;170;255" },
   { "type": "terminal", "key": "\u251c\u2500 \ue795" },

@@ -15,7 +15,6 @@ Values follow the repo's `osid` (without `linux-`) and `machine`. Valid combinat
 `rpi` are terminal or server; `ubuntu` can be any of the three.
 
 ## Features or fixes to implement
-- [ ] `all-workstation`: `fastfetch` logo does not change with distro, it stays `cachyos`'s
 - [ ] `linux-workstation`: fix `yazi`'s `vfs.toml`
 - [ ] `cachyos-workstation`: find a better way to reconcile `noctalia` config files
 - [ ] `all-workstation`: track `tokyonight-*` themes for Claude Code Desktop
