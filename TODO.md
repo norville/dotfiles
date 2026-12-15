@@ -16,15 +16,16 @@ Values follow the repo's `osid` (without `linux-`) and `machine`. Valid combinat
 
 ## Features or fixes to implement
 - [ ] `all-workstation`: `fastfetch` logo does not change with distro, it stays `cachyos`'s
-- [ ] `all-all`: add a prompt style for the console (TTYs) that needs no Nerd/Unicode fonts
-- [ ] `linux-all`: consider using `bash` instead of `zsh` inside the console
+- [ ] `linux-workstation`: fix `yazi`'s `vfs.toml`
 - [ ] `cachyos-workstation`: find a better way to reconcile `noctalia` config files
-- [ ] `all-workstation`: add Joplin desktop app to package matrix and configure Dropbox sync with encryption
-- [ ] `all-workstation,terminal`: consider installing Claude Code and Desktop via url
-- [ ] `cachyos-workstation`: fix screenshot keybind, drop `niri` and use `noctalia`
-- [ ] `all-workstation`: fix `zed` terminal, implement dedicated theme and prompt
+- [ ] `all-workstation`: track `tokyonight-*` themes for Claude Code Desktop
+- [ ] `all-terminal`: track `tokyonight-*` themes for Claude Code CLI
+- [ ] `all-workstation,terminal`: consider installing Claude Code CLI and Desktop via url
 - [ ] `all-workstation`: add `Joplin` to package matrix and track its dotfiles:
   - `~/.config/joplin-desktop/settings.json` except line `api.token`
   - `~/.config/joplin-desktop/userchrome.css`
   - `~/.config/joplin-desktop/userstyle.css`
-- [ ] `linux-workstation`: fix `yazi`'s `vfs.toml`
+- [ ] `all-workstation`: config `Joplin` Dropbox sync with encryption
+- [ ] `all-all`: add a prompt style for the console (TTYs) that needs no Nerd/Unicode fonts
+- [ ] `linux-all`: consider using `bash` instead of `zsh` inside the console
+- [ ] `all-workstation`: fix `zed` terminal, implement dedicated theme and prompt
