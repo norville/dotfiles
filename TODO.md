@@ -15,6 +15,10 @@ Values follow the repo's `osid` (without `linux-`) and `machine`. Valid combinat
 `rpi` are terminal or server; `ubuntu` can be any of the three.
 
 ## Features or fixes to implement
+- [ ] `rpi-terminal`: fix `op` error after `chezmoi apply`
+> ```bash
+> chezmoi: .ssh/ansible_at_chikyu.pub: template: private_dot_ssh/private_ansible_at_chikyu.pub.tmpl:6:4: executing "private_dot_ssh/private_ansible_at_chikyu.pub.tmpl" at <onepasswordRead "op://chikyu.lan/ansible_at_chikyu/public key">: error calling onepasswordRead: onepassword.mode is account, but OP_SERVICE_ACCOUNT_TOKEN is set
+> ```
 - [ ] `linux-workstation`: fix `yazi`'s `vfs.toml`
 - [ ] `cachyos-workstation`: find a better way to reconcile `noctalia` config files
 - [ ] `all-workstation`: track `tokyonight-*` themes for Claude Code Desktop
