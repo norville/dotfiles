@@ -386,7 +386,7 @@ fi
 |--------|---------|---|---|---|---------|
 | `00-install-core` | onchange | ✅ | ✅ | ✅ | Platform packages (per-manager lists, machine-type filtered); macOS: `brew bundle` with up to 3 attempts for transient download errors, and the rendered Brewfile's hash embedded so package changes re-trigger it; font casks go to `/Library/Fonts` (`HOMEBREW_CASK_OPTS` in `brew.env`, because macOS 27 does not register fonts in `~/Library/Fonts` with CoreText), and font casks with files missing from there are reinstalled (asks for sudo) |
 | `01-config-env` | onchange | ✅ | ✅ | — | Default shell, bat cache, font cache; Go GOPATH/GOBIN; Ruby gems (bundler, erb); Rust stable + rust-analyzer via rustup; macOS: pip-installs Python modules with no brew formula (termcolor) into the user site, using Homebrew's `python3` by absolute path (the `python` formula is in the Brewfile) |
-| `02-install-1password` | onchange | ✅ | — | — | 1Password + op CLI (auto-installed; darwin: brew cask; pacman: needs `paru`, skips if absent, and imports 1Password's signing key into the user's GnuPG keyring first — both AUR packages verify against it) |
+| `02-install-1password` | onchange | ✅ | ✅ | — | Workstation: 1Password + op CLI; terminal: op CLI only (`1password-cli` from the official apt/dnf repo, amd64/arm64/armhf; authenticates with a service account token, `OP_SERVICE_ACCOUNT_TOKEN`). Auto-installed, no prompt; darwin: brew cask; ARM Linux workstations: app tarball + op zip; pacman: needs `paru`, skips if absent, and imports 1Password's signing key into the user's GnuPG keyring first — both AUR packages verify against it) |
 | `03-install-vscode` | onchange | ✅ | — | — | VS Code (prompted; darwin: brew cask; pacman: needs `paru`, skips if absent) |
 | `04-install-ansible` | onchange | ✅ | ✅ | — | Ansible (auto on workstation, prompted on terminal; never on servers) |
 | `05-install-docker` | onchange | ✅ | — | — | Docker (linux only, workstation only; prompted) |
@@ -503,7 +503,7 @@ dotfiles/
     ├── .chezmoiscripts/
     │   ├── run_onchange_after_00-install-core.sh.tmpl        # all machine types
     │   ├── run_onchange_after_01-config-env.sh.tmpl           # workstation + terminal
-    │   ├── run_onchange_after_02-install-1password.sh.tmpl    # workstation only
+    │   ├── run_onchange_after_02-install-1password.sh.tmpl    # workstation (app + CLI), terminal (CLI)
     │   ├── run_onchange_after_03-install-vscode.sh.tmpl       # workstation only
     │   ├── run_onchange_after_04-install-ansible.sh.tmpl      # workstation + terminal
     │   ├── run_onchange_after_05-install-docker.sh.tmpl       # workstation only, linux only
@@ -578,7 +578,7 @@ Implemented via `.chezmoiignore` template conditionals. Source of truth: `.chezm
 | `dot_config/nvim` | `.config/nvim/` | ✓ | ✓ | — | |
 | `dot_config/starship` | `.config/starship/` | ✓ | ✓ | — | |
 | `dot_editorconfig` | `.editorconfig` | ✓ | ✓ | — | |
-| `private_dot_ssh` | `.ssh/` (mode 700) | ✓ | ✓ | — | `lookPath "op"` guards individual keys |
+| `private_dot_ssh` | `.ssh/` (mode 700) | ✓ | ✓ | — | `.pub` keys: workstation + `lookPath "op"` only |
 | `dot_zsh` | `.zsh/` | ✓ | ✓ | — | |
 | `dot_zshrc.tmpl` | `.zshrc` | ✓ | ✓ | — | |
 | `dot_config/darkman` | `.config/darkman/` | ✓ | — | — | GNOME desktop; pacman/dnf only (not available on apt) |
@@ -804,7 +804,10 @@ deployed helpers path (`~/.config/bdb/bdb_helpers.sh`).
 
 SSH public keys are managed as chezmoi templates that call `onepasswordRead` at apply time.
 To prevent failures on machines where 1Password is not yet installed, all the keys are
-wrapped in a `lookPath "op"` guard in `.chezmoiignore`.
+wrapped in a guard in `.chezmoiignore`: they deploy on workstations only, and only once
+`op` is on PATH. Terminals also have `op` (service account, for vault access), but
+rendering the keys there would make every apply depend on `op` being signed in, and
+their ssh config doesn't use them.
 
 `norville_at_kasm` is host-scoped: the Kasm VM sits on minato's libvirt NAT network
 (`192.168.122.0/24`), reachable only from minato, so both its key (a second
@@ -840,8 +843,8 @@ from the terminal (GitHub, other homelab hosts) sign with the workstation's
 1Password agent. Root on the remote host can use a forwarded agent while the session
 is open, so the agent is forwarded **only** to listed hosts.
 
-A terminal has no 1Password, so its `.pub` files are never deployed (`lookPath "op"`
-gate). Its `~/.ssh/config` therefore drops `IdentitiesOnly` and every `IdentityFile`
+A terminal has no 1Password app or agent (only the `op` CLI, authenticated with a
+service account), so its `.pub` files are never deployed (workstation-only gate). Its `~/.ssh/config` therefore drops `IdentitiesOnly` and every `IdentityFile`
 line, and ssh offers each key in the forwarded agent in turn. That works while the
 agent holds fewer keys than sshd's `MaxAuthTries` (default 6) — revisit if keys are
 added. `~/.zshrc` keeps a valid forwarded `$SSH_AUTH_SOCK` as-is.
@@ -938,7 +941,7 @@ trap 'rm -rf "$_TMP"; bdb_cleanup' EXIT
 1. Store the key in 1Password
 2. Add `private_dot_ssh/private_<name>.pub.tmpl` using `onepasswordRead`
 3. Add the SSH config stanza to `private_dot_ssh/private_config.tmpl`
-4. Add the target path to the `lookPath "op"` guard in `.chezmoiignore`
+4. Add the target path to the 1Password guard in `.chezmoiignore`
 5. Commit all three files together
 
 ### Adding a Homelab Host

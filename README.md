@@ -102,7 +102,7 @@ These scripts run automatically during `chezmoi apply` or `chezmoi update`:
 |------|---------|-------------|
 | `run_onchange_after_00-install-core.sh.tmpl` | on change | Essential packages: zsh, neovim/vim, bat, eza, fzf, ripgrep, lazygit, kitty, Go, Ruby, Rust, Java, OpenTofu… |
 | `run_onchange_after_01-config-env.sh.tmpl` | on change | Default shell, themes/fonts; Go GOPATH/GOBIN; Ruby gems (bundler, erb); Rust stable toolchain + rust-analyzer via rustup |
-| `run_onchange_after_02-install-1password.sh.tmpl` | on change | Installs 1Password + CLI (workstation only, no prompt) |
+| `run_onchange_after_02-install-1password.sh.tmpl` | on change | Installs 1Password + CLI on workstations; only the CLI (`op`, service account auth) on terminals. No prompt |
 | `run_onchange_after_03-install-vscode.sh.tmpl` | on change | Prompts for and installs VS Code (workstation only) |
 | `run_onchange_after_04-install-ansible.sh.tmpl` | on change | Installs Ansible (auto on workstation, prompted on terminal; never on servers) |
 | `run_onchange_after_05-install-docker.sh.tmpl` | on change | Prompts for and installs Docker (workstation only, Linux) |
@@ -196,7 +196,7 @@ Also: lazygit, fzf, git-delta, jq, resvg, tree-sitter-cli, Node.js + npm, shellc
 
 All optional installs are idempotent — skipped if the tool is already present:
 
-- **1Password**: Password manager with SSH agent (workstation only, auto-installed)
+- **1Password**: Password manager with SSH agent (workstation only, auto-installed); `op` CLI on terminals too, authenticated with a service account
 - **Visual Studio Code**: Code editor (workstation only, prompted)
 - **Docker**: Container platform (workstation only, Linux; prompted)
 - **Ansible**: IT automation platform (workstation auto, terminal prompted; never on servers)
@@ -213,8 +213,8 @@ installation required.
 
 ## SSH Keys
 
-SSH keys are managed via 1Password and deployed as templates. They are skipped during
-`chezmoi apply` when the `op` CLI is not installed:
+SSH keys are managed via 1Password and deployed as templates, on workstations only. They
+are skipped during `chezmoi apply` when the `op` CLI is not installed:
 
 | Key | Host |
 |-----|------|
@@ -256,7 +256,7 @@ to `sshTerminals` hosts, so your keys are available there. The type is decided a
 | Type | Description | Dev tools | GUI tools |
 |------|-------------|-----------|-----------|
 | `workstation` | Full setup: Neovim, Zed, Kitty, lazygit, yazi, btop, Brave, 1Password, VS Code | ✅ | ✅ |
-| `terminal` | CLI dev environment: Neovim, lazygit, btop, bat, eza, ripgrep — no GUI tools | ✅ | ❌ |
+| `terminal` | CLI dev environment: Neovim, lazygit, btop, bat, eza, ripgrep, 1Password CLI — no GUI tools | ✅ | ❌ |
 | `server` | Minimal homelab setup: git, vim, curl, wget, chezmoi only | ❌ | ❌ |
 
 ## Updating

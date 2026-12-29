@@ -95,9 +95,12 @@ Pictures/Cheatsheets/noctalia.png
 # -----------------------------------------------------------------------------
 # 1Password-Managed SSH Keys
 # -----------------------------------------------------------------------------
-# Skip when op is not installed. After run_onchange_after_02 installs
-# 1Password, a second chezmoi apply will deploy these keys.
-{{- if not (lookPath "op") }}
+# Workstations only, and only once op is installed: after run_onchange_after_02
+# installs 1Password, a second chezmoi apply deploys these keys. Terminals have
+# op too (service account, see 02) but don't need the keys: their ssh config
+# uses the agent forwarded from the workstation. Rendering them there would make
+# every apply depend on op being signed in.
+{{- if or (ne .machine "workstation") (not (lookPath "op")) }}
 .ssh/norville_at_chikyu.pub
 .ssh/ansible_at_chikyu.pub
 .ssh/norville_at_github.pub
