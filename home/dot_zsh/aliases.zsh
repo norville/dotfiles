@@ -237,6 +237,19 @@ if command -v paru >/dev/null 2>&1; then
 fi
 
 # -----------------------------------------------------------------------------
+# Secrets: 1Password CLI (service account on terminals)
+# -----------------------------------------------------------------------------
+# Terminals have no 1Password app, so op authenticates with a service account.
+# The token lives in ~/.config/op/sat (mode 600, pushed from a workstation —
+# see ARCHITECTURE.md, "1Password service account"). It is handed to each op
+# call only, never exported, so no other process inherits it. Workstations have
+# no sat file and keep using the app integration. Non-interactive scripts don't
+# load this file: they pass the token inline the same way.
+if command -v op >/dev/null 2>&1 && [[ -r "${HOME}/.config/op/sat" ]]; then
+    op() { OP_SERVICE_ACCOUNT_TOKEN="$(<"${HOME}/.config/op/sat")" command op "$@"; }
+fi
+
+# -----------------------------------------------------------------------------
 # System Information
 # -----------------------------------------------------------------------------
 # Quick system status commands

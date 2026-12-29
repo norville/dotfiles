@@ -386,7 +386,7 @@ fi
 |--------|---------|---|---|---|---------|
 | `00-install-core` | onchange | ✅ | ✅ | ✅ | Platform packages (per-manager lists, machine-type filtered); macOS: `brew bundle` with up to 3 attempts for transient download errors, and the rendered Brewfile's hash embedded so package changes re-trigger it; font casks go to `/Library/Fonts` (`HOMEBREW_CASK_OPTS` in `brew.env`, because macOS 27 does not register fonts in `~/Library/Fonts` with CoreText), and font casks with files missing from there are reinstalled (asks for sudo) |
 | `01-config-env` | onchange | ✅ | ✅ | — | Default shell, bat cache, font cache; Go GOPATH/GOBIN; Ruby gems (bundler, erb); Rust stable + rust-analyzer via rustup; macOS: pip-installs Python modules with no brew formula (termcolor) into the user site, using Homebrew's `python3` by absolute path (the `python` formula is in the Brewfile) |
-| `02-install-1password` | onchange | ✅ | ✅ | — | Workstation: 1Password + op CLI; terminal: op CLI only (`1password-cli` from the official apt/dnf repo, amd64/arm64/armhf; authenticates with a service account token, `OP_SERVICE_ACCOUNT_TOKEN`). Auto-installed, no prompt; darwin: brew cask; ARM Linux workstations: app tarball + op zip; pacman: needs `paru`, skips if absent, and imports 1Password's signing key into the user's GnuPG keyring first — both AUR packages verify against it) |
+| `02-install-1password` | onchange | ✅ | ✅ | — | Workstation: 1Password + op CLI; terminal: op CLI only (`1password-cli` from the official apt/dnf repo, amd64/arm64/armhf; authenticates with a service account token loaded from `~/.config/op/sat` — see "1Password Service Account"; on terminals it prints the token push command until the file exists). Auto-installed, no prompt; darwin: brew cask; ARM Linux workstations: app tarball + op zip; pacman: needs `paru`, skips if absent, and imports 1Password's signing key into the user's GnuPG keyring first — both AUR packages verify against it) |
 | `03-install-vscode` | onchange | ✅ | — | — | VS Code (prompted; darwin: brew cask; pacman: needs `paru`, skips if absent) |
 | `04-install-ansible` | onchange | ✅ | ✅ | — | Ansible (auto on workstation, prompted on terminal; never on servers) |
 | `05-install-docker` | onchange | ✅ | — | — | Docker (linux only, workstation only; prompted) |
@@ -542,7 +542,7 @@ dotfiles/
     │   └── executable_gtk3-theme.sh    # GTK3 dark/light switch script
     ├── dot_zsh/
     │   ├── plugins.zsh
-    │   └── aliases.zsh
+    │   └── aliases.zsh             # incl. the op wrapper (service account token, terminals)
     ├── dot_zshrc.tmpl
     ├── dot_editorconfig
     ├── dot_vimrc
@@ -866,6 +866,61 @@ Remove a host from the list once its firmware ships a post-quantum-capable sshd.
 > once (config-only re-render; no scripts run) before the next `apply`. `sshHosts`
 > alone (a `.chezmoidata.toml` value) needs no re-init.
 
+## 1Password Service Account (terminals)
+
+Terminals have no desktop, so they can't run the 1Password app, and `op` can't sign in
+through app integration there. `02-install-1password` installs only the CLI on them, and
+`op` authenticates with a **service account** (`OP_SERVICE_ACCOUNT_TOKEN`, op >= 2.18).
+The token is never part of the repo or of chezmoi's state: it is provisioned by hand,
+once per terminal.
+
+**Setup (1Password.com, once per terminal):**
+
+1. Use a dedicated vault for terminals, holding only the items they need. Grant it
+   **read-only**. Service accounts can't reach personal vaults; the dedicated vault keeps
+   the blast radius small.
+2. Create one service account per terminal, named after the host, with an expiry if your
+   plan offers one. One account per machine means a lost or retired terminal can be
+   revoked alone, and the activity log shows which machine read what.
+3. Save the token as an item in **your own** vault (not the terminals' vault), so a
+   workstation's `op` can read it and the terminal can't read its own token.
+
+**Deliver the token from a workstation.** It goes straight from 1Password into the file on
+the terminal: it is never typed, saved on the workstation or kept in shell history.
+
+```bash
+op read 'op://<vault>/<item>/credential' | \
+    ssh <host> 'umask 077; mkdir -p ~/.config/op && cat > ~/.config/op/sat'
+```
+
+`02-install-1password` prints this command, with the host filled in, on any terminal that
+has no `~/.config/op/sat` yet. Re-run it to replace the token after re-creating the account.
+
+**On the terminal:**
+
+- `~/.config/op/sat` is mode 600 in a 700 directory. It is **not** managed by chezmoi
+  (chezmoi would need the token to fetch the token) and must stay out of Syncthing
+  folders and backups. A Pi has no TPM, so the file is protected by the account's
+  permissions only — another reason for a read-only, single-vault service account.
+- `~/.zsh/aliases.zsh` defines an `op` wrapper when that file exists. It hands the token
+  to each `op` call (`OP_SERVICE_ACCOUNT_TOKEN="$(<~/.config/op/sat)" command op …`) and
+  **never exports it**, so no other process (tmux, scripts, anything that dumps its
+  environment) inherits it. Workstations have no `sat` file and keep app integration.
+- Non-interactive scripts don't load `aliases.zsh`: pass the token inline the same way.
+  Never `export OP_SERVICE_ACCOUNT_TOKEN` in a shell — a shell started from it (e.g. an
+  editor or agent session) inherits the token in its environment.
+- Keep `OP_CONNECT_HOST`/`OP_CONNECT_TOKEN` unset: they take precedence over the token.
+- Check with `op user get --me` → `Type: SERVICE_ACCOUNT`, `State: ACTIVE`.
+- Service accounts have hourly and daily rate limits: pass item IDs rather than names in
+  scripts.
+
+**Revoke** by deleting the terminal's service account on 1Password.com: the token stops
+working immediately. Then delete `~/.config/op/sat` on the terminal.
+
+The terminal's SSH keys don't depend on any of this: the 1Password-backed `.pub` files
+deploy on workstations only, and terminals use the agent forwarded from the workstation
+(see SSH Key Management).
+
 ## Error Handling
 
 All scripts share a common lifecycle via `bdb_script_init` from `bdb_helpers.sh`,
@@ -900,6 +955,7 @@ trap 'rm -rf "$_TMP"; bdb_cleanup' EXIT
 ## Security Considerations
 
 - Secrets are never stored in the repository. SSH keys are populated at apply time via `onepasswordRead`.
+- Terminals' 1Password service account token lives only in `~/.config/op/sat` (mode 600, pushed from a workstation, not managed by chezmoi) and is passed to `op` per call, never exported.
 - `private_` prefix on SSH key files ensures `chmod 600` on deployment.
 - `allow_remote_control` is **not** enabled in Kitty — no remote control socket exposed.
 - External resources are downloaded over HTTPS; content hashes are tracked by chezmoi.

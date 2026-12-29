@@ -127,7 +127,7 @@ bat theme cache, font cache, `rustup update`, and `gem update bundler erb`.
 | File | Description |
 |------|-------------|
 | `plugins.zsh` | Zinit plugin manager: load order, plugin list, fzf-tab, syntax highlighting |
-| `aliases.zsh` | Shell aliases for modern CLI tools and convenience shortcuts |
+| `aliases.zsh` | Shell aliases for modern CLI tools and convenience shortcuts; on terminals, an `op` wrapper that passes the service account token per call |
 
 ### Application Configurations
 
@@ -228,6 +228,21 @@ The homelab hosts share one login, port, and key, defined once as `sshHosts` in
 `~/.ssh/config` and yazi's SFTP config (`~/.config/yazi/vfs.toml`). Add or remove a host
 by editing `sshHosts` alone. See ARCHITECTURE.md → SSH Key Management for details,
 including the `chezmoi init` re-render needed after changing `user`/`port`.
+
+### 1Password CLI on Terminals
+
+Terminals get only the `op` CLI, authenticated with a 1Password **service account** (one
+per terminal, read-only on a dedicated vault). Push its token from a workstation:
+
+```bash
+op read 'op://<vault>/<item>/credential' | \
+    ssh <host> 'umask 077; mkdir -p ~/.config/op && cat > ~/.config/op/sat'
+```
+
+The `op` wrapper in `~/.zsh/aliases.zsh` hands the token to each `op` call without
+exporting it. Check with `op user get --me` (`Type: SERVICE_ACCOUNT`). Never
+`export OP_SERVICE_ACCOUNT_TOKEN` in a shell. See ARCHITECTURE.md → 1Password Service
+Account for the full setup and revocation.
 
 ## Package Managers
 
