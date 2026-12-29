@@ -387,17 +387,18 @@ bdb_install_nvim_release() {
 }
 
 # =============================================================================
-# ZED (Debian / Ubuntu)
+# ZED (Linux)
 # =============================================================================
-# Zed has no official apt repo (the third-party debian.griffo.io one now
-# answers 401 to every .deb download), so on apt machines it comes from the
-# official installer: ~/.local/zed.app, linked as ~/.local/bin/zed. User-level,
-# no sudo, and Zed updates itself, so the update hook doesn't touch it.
-# Idempotent: it does nothing when zed is already installed.
+# Every Linux workstation gets Zed from the official installer, whatever its
+# package manager (Debian/Ubuntu have no official apt repo; pacman/dnf builds
+# lag upstream): ~/.local/zed.app, linked as ~/.local/bin/zed. User-level, no
+# sudo, and Zed updates itself, so the update hook doesn't touch it.
+# Idempotent: it does nothing when the native install is present. A distro
+# package (pacman/dnf `zed`, binary `zeditor`) doesn't count and is left alone.
 bdb_install_zed() {
     local tmp
 
-    if bdb_has_cmd "zed" || [[ -x "${HOME}/.local/bin/zed" ]]; then
+    if [[ -x "${HOME}/.local/bin/zed" ]]; then
         bdb_success "Zed already installed"
         return 0
     fi

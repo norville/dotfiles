@@ -82,16 +82,17 @@ aptAdd  = ["lazygit", "rustup"]
 release = ["nvim"]
 
 # -----------------------------------------------------------------------------
-# APT official installers
+# Linux official installers
 # -----------------------------------------------------------------------------
-# Tools with no usable apt package on Debian/Ubuntu, installed by 00-install-core
-# from their official installer on every apt machine (RPi included) whose type
-# is in the entry's `machines`. Keep them out of the entry's `managers` (no "apt").
-#   release — zed: no official apt repo; the third-party debian.griffo.io repo
-#             now answers 401 to every .deb download (bdb_install_zed,
-#             bdb_helpers.sh; installs to ~/.local, Zed updates itself).
+# Tools installed by 00-install-core from their official installer on every
+# Linux machine (any package manager, RPi included) whose type is in the
+# entry's `machines`. Keep Linux managers out of the entry's `managers` (no
+# "apt", "snap", "pacman", "aur" or "dnf"); macOS still uses `managers`.
+#   release — zed: the official installer on every Linux workstation (upstream
+#             build, updates itself). Debian/Ubuntu have no official apt repo
+#             (bdb_install_zed, bdb_helpers.sh; installs to ~/.local).
 # -----------------------------------------------------------------------------
-[apt]
+[linux]
 release = ["zed"]
 
 # -----------------------------------------------------------------------------
@@ -518,7 +519,7 @@ machines = ["workstation"]
 
 [[package]]
 name     = "zed"
-managers = ["brew-cask", "pacman", "dnf"]
+managers = ["brew-cask"]
 machines = ["workstation"]
 
 [[package]]

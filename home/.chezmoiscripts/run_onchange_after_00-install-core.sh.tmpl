@@ -177,30 +177,6 @@ bdb_install_nvim_release
       {{- end }}
     {{- end }}
 
-    {{- /* .apt.release: tools with no usable apt package, installed from */ -}}
-    {{- /* their official installer on every apt machine of their matrix */ -}}
-    {{- /* entry's machines. Same fail-on-unknown rule as .rpi.release. */ -}}
-    {{- $aptRelease := list }}
-    {{- range $name := .apt.release }}
-      {{- if not (has $name (list "zed")) }}
-        {{- fail (printf "[apt].release entry %q has no installer in bdb_helpers.sh (.chezmoidata.toml)" $name) }}
-      {{- end }}
-      {{- range $.package }}
-        {{- if and (eq .name $name) (has $.machine .machines) }}
-          {{- $aptRelease = append $aptRelease $name }}
-        {{- end }}
-      {{- end }}
-    {{- end }}
-    {{- if $aptRelease }}
-
-# -----------------------------------------------------------------------------
-# Official installers (no usable apt package — .apt.release)
-# -----------------------------------------------------------------------------
-      {{- if has "zed" $aptRelease }}
-bdb_install_zed
-      {{- end }}
-    {{- end }}
-
   {{- /* ---------------------------------------------------------------- */ -}}
   {{- /* Fedora / Rocky — DNF                                           */ -}}
   {{- /* ---------------------------------------------------------------- */ -}}
@@ -241,16 +217,6 @@ BRAVE_REPO_EOF
     bdb_success "Brave Browser repository configured"
 else
     bdb_success "Brave Browser repository already configured"
-fi
-
-# Zed — via Terra repository (workstation only)
-if [[ ! -f /etc/yum.repos.d/terra.repo ]]; then
-    bdb_action "Setting up Terra repository (for Zed)"
-    sudo dnf install -y --nogpgcheck --repofrompath \
-        'terra,https://repos.fyralabs.com/terra$releasever' terra-release
-    bdb_success "Terra repository configured"
-else
-    bdb_success "Terra repository already configured"
 fi
 
     {{- end }}
@@ -356,6 +322,30 @@ if [[ ${#AUR_PACKAGES[@]} -gt 0 ]]; then
     bdb_exec "Installing AUR packages" paru -S --needed --noconfirm "${AUR_PACKAGES[@]}"
 fi
 
+  {{- end }}
+
+  {{- /* .linux.release: tools installed from their official installer on */ -}}
+  {{- /* every Linux machine of their matrix entry's machines, whatever the */ -}}
+  {{- /* package manager. Same fail-on-unknown rule as .rpi.release. */ -}}
+  {{- $linuxRelease := list }}
+  {{- range $name := .linux.release }}
+    {{- if not (has $name (list "zed")) }}
+      {{- fail (printf "[linux].release entry %q has no installer in bdb_helpers.sh (.chezmoidata.toml)" $name) }}
+    {{- end }}
+    {{- range $.package }}
+      {{- if and (eq .name $name) (has $.machine .machines) }}
+        {{- $linuxRelease = append $linuxRelease $name }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+  {{- if $linuxRelease }}
+
+# -----------------------------------------------------------------------------
+# Official installers (all Linux package managers — .linux.release)
+# -----------------------------------------------------------------------------
+    {{- if has "zed" $linuxRelease }}
+bdb_install_zed
+    {{- end }}
   {{- end }}
 
 {{- /* -------------------------------------------------------------------- */ -}}
