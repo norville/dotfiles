@@ -133,6 +133,7 @@ bat theme cache, font cache, `rustup update`, and `gem update bundler erb`.
 
 | Directory | Description | Condition |
 |-----------|-------------|-----------|
+| `.config/1Password/` | 1Password SSH agent — which keys it offers, homelab key first | workstation |
 | `.config/arch-update/` | cachy-update/arch-update — pins `AURHelper=paru` | Arch/CachyOS (arch-update installed) |
 | `.config/bat/` | Bat syntax highlighter — config and Tokyo Night theme | workstation + terminal |
 | `.config/btop/` | Btop system monitor — config and Tokyo Night theme | workstation + terminal |

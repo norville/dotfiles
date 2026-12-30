@@ -24,6 +24,7 @@ system/
 # Workstation-Only Paths — excluded on terminal and server
 # -----------------------------------------------------------------------------
 {{- if ne .machine "workstation" }}
+.config/1Password/
 .config/fastfetch/
 .config/homebrew/
 .config/kitty/

@@ -521,6 +521,7 @@ dotfiles/
     │   │   ├── bdb_bootstrap.sh        # Not deployed
     │   │   ├── bdb_helpers.sh
     │   │   └── executable_bdb_update.sh.tmpl  # post-update hook (system/toolchain updates)
+    │   ├── 1Password/ssh/agent.toml        # 1Password SSH agent key order (workstation only)
     │   ├── arch-update/                # cachy-update/arch-update — AURHelper=paru (lookPath "arch-update")
     │   ├── bat/                        # Bat config and Tokyo Night theme
     │   ├── btop/                       # Btop config and Tokyo Night theme
@@ -582,6 +583,7 @@ Implemented via `.chezmoiignore` template conditionals. Source of truth: `.chezm
 | `dot_zsh` | `.zsh/` | ✓ | ✓ | — | |
 | `dot_zshrc.tmpl` | `.zshrc` | ✓ | ✓ | — | |
 | `dot_config/darkman` | `.config/darkman/` | ✓ | — | — | GNOME desktop; pacman/dnf only (not available on apt) |
+| `dot_config/1Password` | `.config/1Password/ssh/agent.toml` | ✓ | — | — | 1Password SSH agent key order + allowlist |
 | `dot_config/fastfetch` | `.config/fastfetch/` | ✓ | — | — | |
 | `dot_config/homebrew` | `.config/homebrew/` | ✓ | — | — | macOS (workstation is always darwin or linux-arch/cachyos/fedora) |
 | `dot_config/kitty` | `.config/kitty/` | ✓ | — | — | |
@@ -833,6 +835,25 @@ via the SSH agent (`$SSH_AUTH_SOCK`, pointed at the 1Password agent per-OS by
 `~/.zshrc`), so no `identity_agent`/key path is hard-coded in `vfs.toml.tmpl`. To
 add/remove a homelab host, edit `sshHosts` only.
 
+### 1Password agent key order (`agent.toml`)
+
+yazi's VFS can't pick an agent key either (no `IdentitiesOnly` equivalent; `key_file`
+needs a private key on disk), so it offers **every** key in the agent, in the agent's
+order. The homelab sshd allows only `MaxAuthTries 2`: with the homelab key in third
+place, the server disconnected yazi after two rejected keys, and yazi reported
+`Channel send error` (its debug log: `Could not reach the event loop`). Plain `ssh` is
+unaffected because `IdentitiesOnly` + `IdentityFile` send only the matching key.
+
+`dot_config/1Password/ssh/agent.toml` (workstations only, `.chezmoiignore`) fixes the
+order. 1Password offers keys in the order of its `[[ssh-keys]]` sections, so the file
+lists each key **by item**, `norville_at_chikyu` first, then the other `chikyu.lan` keys,
+then the Git forge keys from `Private`. Per-vault entries are avoided on purpose: they
+add a vault's keys oldest first, so a new key could slip ahead of the homelab key. The
+file also acts as an allowlist, because once it exists, unlisted keys are not offered.
+It is fully managed: 1Password's "Configure for SSH Agent" and hand edits are
+overwritten on the next apply. 1Password reloads it without a restart (lock and unlock
+once when the file is first created).
+
 ### Agent forwarding to terminals
 
 `terminal` machines are headless dev boxes that workstations log in to over ssh/sftp.
@@ -845,9 +866,9 @@ is open, so the agent is forwarded **only** to listed hosts.
 
 A terminal has no 1Password app or agent (only the `op` CLI, authenticated with a
 service account), so its `.pub` files are never deployed (workstation-only gate). Its `~/.ssh/config` therefore drops `IdentitiesOnly` and every `IdentityFile`
-line, and ssh offers each key in the forwarded agent in turn. That works while the
-agent holds fewer keys than sshd's `MaxAuthTries` (default 6) — revisit if keys are
-added. `~/.zshrc` keeps a valid forwarded `$SSH_AUTH_SOCK` as-is.
+line, and ssh offers each key in the forwarded agent in turn, in the workstation's
+`agent.toml` order (see above). Homelab hops work because `norville_at_chikyu` is
+offered first, which the homelab's `MaxAuthTries 2` requires. `~/.zshrc` keeps a valid forwarded `$SSH_AUTH_SOCK` as-is.
 
 ### NAS hosts without post-quantum key exchange
 
@@ -998,7 +1019,9 @@ trap 'rm -rf "$_TMP"; bdb_cleanup' EXIT
 2. Add `private_dot_ssh/private_<name>.pub.tmpl` using `onepasswordRead`
 3. Add the SSH config stanza to `private_dot_ssh/private_config.tmpl`
 4. Add the target path to the 1Password guard in `.chezmoiignore`
-5. Commit all three files together
+5. Add an `[[ssh-keys]]` entry to `dot_config/1Password/ssh/agent.toml`, or the agent
+   won't offer the key. Keep `norville_at_chikyu` first (homelab `MaxAuthTries 2`).
+6. Commit all four files together
 
 ### Adding a Homelab Host
 

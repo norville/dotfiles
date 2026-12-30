@@ -1,0 +1,64 @@
+# =============================================================================
+# 1Password SSH agent — which keys it offers, and in what order
+# =============================================================================
+# Managed by chezmoi (dot_config/1Password/ssh/agent.toml), workstations only —
+# edits made here or through 1Password's "Configure for SSH Agent" are
+# overwritten on the next apply. 1Password reads this file on Linux and macOS
+# alike and picks up changes without a restart (lock/unlock it once if the file
+# is new). Check the result with:
+#
+#   ssh-add -l    # SSH_AUTH_SOCK already points at the 1Password agent (~/.zshrc)
+#
+# Docs: https://www.1password.dev/ssh/agent/config
+#
+# WHY AN EXPLICIT, ORDERED LIST
+#
+# 1. Order is what the server sees. The agent offers keys in the order of the
+#    [[ssh-keys]] sections below, and each rejected key counts against the
+#    server's MaxAuthTries. The homelab sshd allows only 2 attempts
+#    (MaxAuthTries 2), so a client that tries every agent key is disconnected
+#    after the second wrong one ("Too many authentication failures").
+#
+# 2. Not every client can choose its key. OpenSSH does: ~/.ssh/config sets
+#    IdentitiesOnly + IdentityFile, so `ssh` offers only the matching key and
+#    the order here doesn't affect it. yazi's SFTP VFS (~/.config/yazi/vfs.toml)
+#    does not read ~/.ssh/config and has no option to pick an agent key, so it
+#    offers them all in this order. With the homelab key anywhere but first, it
+#    failed with "Channel send error" (its log: "Could not reach the event loop").
+#
+# 3. Per-item entries, not per-vault ones. A `vault = "…"` entry adds every key
+#    in that vault, oldest first, so a key created later could silently land
+#    ahead of the homelab key. Listing items pins the order and also limits the
+#    agent to exactly these keys: once this file exists, keys not matched below
+#    are not offered at all.
+#
+# Adding a key: create it in 1Password, add an entry below (homelab keys before
+# the others, norville_at_chikyu always first), plus its .pub template and
+# ~/.ssh/config stanza (ARCHITECTURE.md → Adding a New SSH Key).
+# =============================================================================
+
+# Homelab login key — every sshHosts host (.chezmoidata.toml). First, so that
+# clients offering every key, like yazi, authenticate on the first attempt.
+[[ssh-keys]]
+item  = "norville_at_chikyu"
+vault = "chikyu.lan"
+
+# Ansible automation against the homelab.
+[[ssh-keys]]
+item  = "ansible_at_chikyu"
+vault = "chikyu.lan"
+
+# Kasm VM on one workstation's libvirt NAT network (its key is deployed only there).
+[[ssh-keys]]
+item  = "norville_at_kasm"
+vault = "chikyu.lan"
+
+# Git forges — always selected by IdentityFile in ~/.ssh/config, so their
+# position only matters for clients that ignore it.
+[[ssh-keys]]
+item  = "norville_at_github"
+vault = "Private"
+
+[[ssh-keys]]
+item  = "norville_at_codeberg"
+vault = "Private"

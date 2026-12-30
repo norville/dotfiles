@@ -9,9 +9,9 @@
 # Terminal machines (.chezmoidata sshTerminals) have no 1Password app or agent
 # (only the op CLI, on a service account) and so no .pub files: they get neither
 # IdentitiesOnly nor IdentityFile, and ssh offers every key in the agent
-# forwarded from the workstation instead. That is fine while the agent holds
-# fewer keys than sshd's MaxAuthTries (default 6) — revisit this if keys are
-# added.
+# forwarded from the workstation instead, in the order set by the workstation's
+# ~/.config/1Password/ssh/agent.toml. The homelab sshd allows only 2 attempts
+# (MaxAuthTries 2), so that file lists norville_at_chikyu first.
 # =============================================================================
 
 # Options newer than some clients' ssh (e.g. macOS's bundled OpenSSH) — ignored
