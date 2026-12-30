@@ -161,10 +161,20 @@ end
 -- table for .tmpl content — see TMPL_CONTENT_UNIT).
 function M.buf_opts(buf)
   buf = buf or 0
-  local is_tmpl = vim.api.nvim_buf_get_name(buf):match("%.tmpl$") ~= nil
+  local name = vim.api.nvim_buf_get_name(buf)
+  local is_tmpl = name:match("%.tmpl$") ~= nil
   local unit
   if is_tmpl then
-    unit = TMPL_CONTENT_UNIT[vim.bo[buf].filetype] or 2
+    -- chezmoi.vim sets a compound filetype ("sh.chezmoitmpl"), so key on its
+    -- first part. Outside chezmoi's source dir the filetype is Neovim's generic
+    -- "template"; fall back to the extension before .tmpl (foo.sh.tmpl → sh).
+    local ft = vim.split(vim.bo[buf].filetype, ".", { plain = true })[1]
+    unit = TMPL_CONTENT_UNIT[ft] or TMPL_CONTENT_UNIT[name:match("%.([%w_]+)%.tmpl$") or ""]
+    -- dot_zshrc.tmpl carries no shell extension (matches dot_editorconfig)
+    if not unit and vim.fs.basename(name) == "dot_zshrc.tmpl" then
+      unit = 4
+    end
+    unit = unit or 2
   else
     unit = vim.bo[buf].shiftwidth
     if unit == 0 then
