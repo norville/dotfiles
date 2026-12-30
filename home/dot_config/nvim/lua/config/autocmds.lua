@@ -26,6 +26,7 @@ vim.api.nvim_create_autocmd("FileType", {
     vim.opt_local.breakindent = true -- wrapped lines preserve indentation
     vim.opt_local.showbreak = "  " -- two-space hang for wrapped lines (also needed if you enable repeat_linebreak on blockquotes)
     vim.opt_local.spell = true
-    vim.opt_local.spelllang = "en_us" -- change to en_gb, nl, etc. as needed
+    -- US English + Italian; the Italian spell file comes from .chezmoiexternal.toml.tmpl
+    vim.opt_local.spelllang = "en_us,it"
   end,
 })

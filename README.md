@@ -84,7 +84,7 @@ All chezmoi-managed files live under `home/`:
 | `home/.chezmoi.toml.tmpl` | Chezmoi config: OS/machine/packageManager detection, template variables |
 | `home/.chezmoidata.toml` | Canonical package matrix — single source of truth for all package data |
 | `home/.chezmoiignore` | Files excluded from deployment based on OS/platform/machine type |
-| `home/.chezmoiexternal.toml.tmpl` | External resources (Tokyo Night themes, fonts) downloaded by chezmoi |
+| `home/.chezmoiexternal.toml.tmpl` | External resources (Tokyo Night themes, fonts, yazi plugins, Neovim Italian spell file) downloaded by chezmoi |
 
 ### Bootstrap Scripts (`.config/bdb/`)
 

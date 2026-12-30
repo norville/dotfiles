@@ -70,6 +70,24 @@
 {{- end }}
 
 {{- /* -------------------------------------------------------------------- */ -}}
+{{- /* Neovim spell files (workstation + terminal, same as the nvim config) */ -}}
+{{- /* -------------------------------------------------------------------- */ -}}
+{{- if ne .machine "server" }}
+# -----------------------------------------------------------------------------
+# Italian spell file for Neovim (spelllang = "en_us,it" in autocmds.lua).
+# Neovim ships only English; without this file it prompts to download it the
+# first time a Markdown/text buffer opens. stdpath("data")/site/spell is on the
+# runtimepath (kept by lazy.nvim's rtp reset). The 19 MB it.utf-8.sug
+# (sound-alike suggestions) is skipped: z= works without it.
+# -----------------------------------------------------------------------------
+[".local/share/nvim/site/spell/it.utf-8.spl"]
+  type = "file"
+  url = "https://ftp.nluug.nl/pub/vim/runtime/spell/it.utf-8.spl"
+  refreshPeriod = "720h"
+  executable = false
+{{- end }}
+
+{{- /* -------------------------------------------------------------------- */ -}}
 {{- /* Linux-specific external resources                                    */ -}}
 {{- /* -------------------------------------------------------------------- */ -}}
 {{- if eq .chezmoi.os "linux" }}
