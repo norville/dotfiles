@@ -94,14 +94,16 @@ indent_size  = 4
 
 # -----------------------------------------------------------------------------
 # Lua
-# 2 spaces matches the stylua.toml in this repo:
+# Mirrors the stylua.toml in this repo (nvim formats Lua with StyLua):
 #   indent_type = "Spaces"
 #   indent_width = 2
-# StyLua will enforce this on save; this setting keeps editors aligned before
-# the formatter runs.
+#   column_width = 120
+# Zed formats Lua with lua-language-server, which reads only this file, so the
+# line length is set here too.
 # -----------------------------------------------------------------------------
 [*.lua]
-indent_size = 2
+indent_size     = 2
+max_line_length = 120
 
 # -----------------------------------------------------------------------------
 # SQL

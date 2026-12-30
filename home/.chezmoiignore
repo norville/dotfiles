@@ -25,6 +25,7 @@ system/
 # -----------------------------------------------------------------------------
 {{- if ne .machine "workstation" }}
 .config/1Password/
+.config/codebook/
 .config/fastfetch/
 .config/homebrew/
 .config/kitty/

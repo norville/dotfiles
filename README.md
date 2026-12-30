@@ -134,6 +134,7 @@ bat theme cache, font cache, `rustup update`, and `gem update bundler erb`.
 | Directory | Description | Condition |
 |-----------|-------------|-----------|
 | `.config/1Password/` | 1Password SSH agent — which keys it offers, homelab key first | workstation |
+| `.config/codebook/` | Codebook spell checker (Zed) — US English + Italian dictionaries | workstation |
 | `.config/arch-update/` | cachy-update/arch-update — pins `AURHelper=paru` | Arch/CachyOS (arch-update installed) |
 | `.config/bat/` | Bat syntax highlighter — config and Tokyo Night theme | workstation + terminal |
 | `.config/btop/` | Btop system monitor — config and Tokyo Night theme | workstation + terminal |
@@ -149,7 +150,7 @@ bat theme cache, font cache, `rustup update`, and `gem update bundler erb`.
 | `.config/paru/` | paru AUR helper — `paru.conf` | workstation (Arch/CachyOS) |
 | `.config/starship/` | Starship cross-shell prompt | workstation + terminal |
 | `.config/yazi/` | yazi file manager — Tokyo Night theme, lualine-style status line + kitty-style tab bar (yatline.yazi), git status signs (git.yazi), SFTP remotes to the homelab hosts (vfs.toml) | workstation |
-| `.config/zed/` | Zed editor — settings aligned with nvim, Tokyo Night theme | workstation |
+| `.config/zed/` | Zed editor — settings aligned with nvim, LSP formatting, spell check + markdownlint, keymap, Tokyo Night theme | workstation |
 | `.config/homebrew/` | Homebrew bundle file | macOS (workstation) |
 
 ## Installed Tools

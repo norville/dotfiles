@@ -1,0 +1,13 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Codebook global config, used by Zed's codebook spell-check extension.
+       A modify template: chezmoi renders it with the deployed file in
+       .chezmoi.stdin and enforces only "dictionaries", so the words Codebook's
+       "Add to global dictionary" writes here are kept. Comments in the deployed
+       file are not. Dictionary names: en_us = US English, it = Italian.
+       Must not have a .tmpl extension. */ -}}
+{{- $cfg := dict }}
+{{- if .chezmoi.stdin }}
+  {{- $cfg = fromToml .chezmoi.stdin }}
+{{- end }}
+{{- $cfg = setValueAtPath "dictionaries" (list "en_us" "it") $cfg }}
+{{- toToml $cfg }}

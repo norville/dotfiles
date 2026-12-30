@@ -1,0 +1,198 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* A modify template: chezmoi renders it with the deployed settings.json in
+       .chezmoi.stdin, so the "ssh_connections" block Zed writes on first remote
+       connect is carried over (see the end of the file). Everything else is
+       replaced by what is below. Must not have a .tmpl extension. */ -}}
+// Zed settings
+//
+// For information on how to configure Zed, see the Zed
+// documentation: https://zed.dev/docs/configuring-zed
+//
+// To see all of Zed's default settings without changing your
+// custom settings, run `zed: open default settings` from the
+// command palette (cmd-shift-p / ctrl-shift-p)
+//
+// Managed by chezmoi (dot_config/zed/modify_settings.json): edits made here or in
+// Zed's settings UI are overwritten on the next apply, except "ssh_connections".
+{
+  // ── Appearance ───────────────────────────────────────────────────────────────
+  "disable_ai": true,
+  "git": {
+    "date_format": "locale"
+  },
+  "terminal": {
+    "font_family": "JetBrainsMonoNL Nerd Font"
+  },
+  "title_bar": {
+    "show_branch_status_icon": true
+  },
+  "colorize_brackets": true,
+  "code_lens": "on",
+  "inlay_hints": {
+    "enabled": true
+  },
+  "show_whitespaces": "boundary",
+  "indent_guides": {
+    "background_coloring": "indent_aware",
+    "coloring": "indent_aware"
+  },
+  "which_key": {
+    "enabled": true
+  },
+  "reveal_if_open": true,
+  "icon_theme": {
+    "mode": "system",
+    "light": "Zed (Default)",
+    "dark": "Zed (Default)"
+  },
+  "cli_default_open_behavior": "existing_window",
+  "project_panel": {
+    "dock": "left"
+  },
+  "outline_panel": {
+    "dock": "left"
+  },
+  "collaboration_panel": {
+    "dock": "left"
+  },
+  "git_panel": {
+    "dock": "left"
+  },
+  "buffer_font_family": "JetBrains Mono",
+  "buffer_font_features": {
+    "calt": false // Disable ligatures
+  },
+  "ui_font_size": 16,
+  "buffer_font_size": 15,
+  // Tokyo Night themes come from ~/.config/zed/themes/tokyo-night.json, a chezmoi
+  // external (.chezmoiexternal.toml.tmpl), not from a Zed extension.
+  "theme": {
+    "mode": "system",
+    "light": "Tokyo Night Light",
+    "dark": "Tokyo Night Moon",
+  },
+
+  // ── Updates ───────────────────────────────────────────────────────────────────
+  // Self-update only the official-installer build (~/.local/bin/zed, every Linux
+  // workstation): nothing else updates it (bdb_install_zed skips an existing install
+  // and the chezmoi update hook leaves it alone). Elsewhere (brew cask on macOS) the
+  // package manager owns updates. Checked when chezmoi renders this file, so on a new
+  // machine it turns true on the first apply after the installer ran.
+  "auto_update": {{ if stat (joinPath .chezmoi.homeDir ".local/bin/zed") }}true{{ else }}false{{ end }},
+
+  // ── Editor behaviour (mirrors nvim / LazyVim defaults) ────────────────────────
+  // Modal editing; toggle with cmd-alt-v / ctrl-alt-v (keymap.json).
+  "vim_mode": false,
+
+  // Format on save: off — run formatters manually, same as vim.g.autoformat = false.
+  "format_on_save": "off",
+
+  // Manual formatting goes to the language server, never Prettier (Zed's default
+  // for JS/TS/CSS/HTML/JSON/YAML/Markdown). Lua: lua-language-server, styled by
+  // ~/.editorconfig ([*.lua] mirrors nvim's stylua.toml) — see "lsp" below.
+  "formatter": "language_server",
+  "prettier": {
+    "allowed": false
+  },
+
+  // Always end files with a newline (matches .editorconfig insert_final_newline and
+  // nvim's fixeol).
+  "ensure_final_newline_on_save": true,
+
+  // Show both absolute and relative line numbers (matches LazyVim: number + relativenumber).
+  "relative_line_numbers": "enabled",
+
+  // Keep 4 lines of context above/below the cursor (matches LazyVim: scrolloff = 4).
+  "vertical_scroll_margin": 4,
+
+  // Soft-wrap every file at the editor width. Unlike nvim, which wraps only
+  // markdown and text (autocmds.lua) and keeps wrap = false elsewhere.
+  "soft_wrap": "prefer_line",
+
+  // ── Privacy ───────────────────────────────────────────────────────────────────
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false,
+  },
+
+  // ── Session ───────────────────────────────────────────────────────────────────
+  "session": {
+    "trust_all_worktrees": true,
+  },
+
+  // ── Extensions ───────────────────────────────────────────────────────────────
+  // Zed auto-installs these on startup (auto_install_extensions setting).
+  // Language support for languages not built into Zed, plus two language servers:
+  // codebook (spell check, dictionaries in ~/.config/codebook/codebook.toml) and
+  // markdownlint (Markdown lint, rules under "lsp" below).
+  "auto_install_extensions": {
+    "ansible":      true,
+    "codebook":     true,
+    "csv":          true,
+    "dockerfile":   true,
+    "editorconfig": true,
+    "html":         true,
+    "ini":          true,
+    "java":         true,
+    "kdl":          true,  // niri config
+    "lua":          true,
+    "markdownlint": true,
+    "ruby":         true,
+    "sql":          true,
+    "terraform":    true,
+    "toml":         true,
+  },
+
+  // ── Language servers ──────────────────────────────────────────────────────────
+  "lsp": {
+    // lua-language-server formats with EmmyLuaCodeStyle, which reads .editorconfig,
+    // not stylua.toml. This fallback applies where no .editorconfig is found and
+    // keeps the same style: 2 spaces, 120 columns.
+    "lua-language-server": {
+      "settings": {
+        "Lua": {
+          "format": {
+            "defaultConfig": {
+              "indent_style": "space",
+              "indent_size": "2",
+              "max_line_length": "120"
+            }
+          }
+        }
+      }
+    },
+    // Same rules as nvim's markdownlint-cli2.yaml (all rules on, these tuned).
+    // A project's .markdownlint-cli2.* / .markdownlint.* file takes precedence.
+    // After changing them: `editor: restart language server`.
+    "markdownlint": {
+      "settings": {
+        "MD013": {
+          "line_length": 100,
+          "tables": false
+        },
+        "MD024": {
+          "siblings_only": true
+        }
+      }
+    }
+  },
+
+  // ── Languages ─────────────────────────────────────────────────────────────────
+  // Only languages where Zed's automatic defaults need explicit guidance.
+  // Rust, Go, TypeScript, C/C++, JSON, YAML, CSS, Markdown, and Bash are built in;
+  // HTML, TOML and the rest come from the extensions above.
+  "languages": {
+    // Use both pyright (completions + diagnostics) and ruff (formatting + linting).
+    // An explicit list drops every other server, so codebook is named to keep
+    // spell checking in Python files.
+    "Python": {
+      "language_servers": ["pyright", "ruff", "codebook"]
+    },
+  },
+{{- $ssh := .chezmoi.stdin | regexFind "(?ms)^  \"ssh_connections\": \\[.*?^  \\]" }}
+{{- if $ssh }}
+
+  // Remote projects: carried over from the deployed file, where Zed writes them.
+{{ $ssh }},
+{{- end }}
+}
