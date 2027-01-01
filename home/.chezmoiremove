@@ -1,0 +1,5 @@
+# Targets chezmoi deletes on apply: files a source rename or removal left behind.
+# chezmoi never deletes a target on its own when its source file goes away.
+
+# Renamed to plugins/chezlight.lua (chezmoi.vim → chezlight.nvim)
+.config/nvim/lua/plugins/chezmoi.lua

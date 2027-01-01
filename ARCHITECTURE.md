@@ -500,6 +500,7 @@ dotfiles/
     ├── .chezmoidata.toml           # Canonical package matrix (never deployed)
     ├── .chezmoiexternal.toml.tmpl  # External resources (themes, fonts, yazi plugins, nvim Italian spell file)
     ├── .chezmoiignore              # OS/platform/machine exclusions
+    ├── .chezmoiremove              # Stale targets to delete (left behind by source renames)
     ├── sddm/                       # Source-only: SDDM config + Tokyo Night Moon theme
     │   ├── etc/sddm.conf
     │   ├── etc/sddm.conf.d/tokyonight-moon.conf
