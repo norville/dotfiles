@@ -387,6 +387,74 @@ bdb_install_nvim_release() {
 }
 
 # =============================================================================
+# TREE-SITTER CLI (Raspberry Pi)
+# =============================================================================
+# Debian trixie ships tree-sitter-cli 0.22, which generates only ABI 13-14
+# parsers; nvim-treesitter needs >= 0.26.1 (ABI 15). Installs the upstream
+# single-binary release as /usr/local/bin/tree-sitter and removes Debian's
+# package, so only one tree-sitter is on PATH. Idempotent and sudo-free when
+# current. Same safeguards as bdb_install_nvim_release (see the comments there).
+bdb_install_tree_sitter_release() {
+    local bin="/usr/local/bin/tree-sitter"
+    local latest installed tmp arch asset
+
+    case "$(dpkg --print-architecture)" in
+        arm64) arch="arm64" ;;
+        armhf) arch="arm" ;;
+        amd64) arch="x64" ;;
+        *)
+            bdb_warn "No upstream tree-sitter build for $(dpkg --print-architecture) - skipping tree-sitter"
+            return 0
+            ;;
+    esac
+    asset="tree-sitter-linux-${arch}.gz"
+
+    latest="$(curl -fsSL https://api.github.com/repos/tree-sitter/tree-sitter/releases/latest \
+        | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p')" \
+        || latest=""
+    if [[ -z "${latest}" ]]; then
+        bdb_error "Could not determine the latest tree-sitter version"
+        return 1
+    fi
+
+    if [[ -x "${bin}" ]]; then
+        installed="$("${bin}" --version 2>/dev/null \
+            | sed -n 's/^tree-sitter v\{0,1\}\([0-9][^ ]*\).*/\1/p')" \
+            || installed=""
+    fi
+
+    if [[ "${installed:-}" == "${latest}" ]]; then
+        bdb_success "tree-sitter already current (${installed})"
+    else
+        tmp="$(mktemp -d)"
+        if ! curl -fsSL -o "${tmp}/${asset}" \
+            "https://github.com/tree-sitter/tree-sitter/releases/download/v${latest}/${asset}"; then
+            bdb_error "Failed to download ${asset}"
+            rm -rf "${tmp}"
+            return 1
+        fi
+        if ! bdb_exec "Unpacking tree-sitter ${latest}" gunzip "${tmp}/${asset}"; then
+            rm -rf "${tmp}"
+            return 1
+        fi
+        # install(1) writes a new file and renames it over the old one, so a
+        # failure never leaves a half-written binary on PATH.
+        if ! bdb_exec "Installing tree-sitter ${latest} to ${bin}" \
+            sudo install -m 755 -o root -g root "${tmp}/${asset%.gz}" "${bin}"; then
+            rm -rf "${tmp}"
+            return 1
+        fi
+        rm -rf "${tmp}"
+        bdb_success "tree-sitter ${latest} installed"
+    fi
+
+    if dpkg-query -W -f='${Status}' tree-sitter-cli 2>/dev/null | grep -q "install ok installed"; then
+        bdb_exec "Removing Debian's tree-sitter-cli package (too old)" \
+            sudo apt-get remove -y tree-sitter-cli || return 1
+    fi
+}
+
+# =============================================================================
 # ZED (Linux)
 # =============================================================================
 # Every Linux workstation gets Zed from the official installer, whatever its

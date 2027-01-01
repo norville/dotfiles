@@ -175,7 +175,7 @@ bat theme cache, font cache, `rustup update`, and `gem update bundler erb`.
 | `man` | `batman` | Man pages with bat syntax highlighting |
 | `cd` | `zoxide` | Frecency-based directory jumping (`z` / `zi`) |
 
-Also: lazygit, fzf, git-delta, jq, resvg, tree-sitter-cli, Node.js + npm, shellcheck.
+Also: lazygit, fzf, git-delta, jq, resvg, tree-sitter-cli (RPi: upstream release), Node.js + npm, shellcheck.
 
 ### Language Runtimes (Workstation + Terminal)
 

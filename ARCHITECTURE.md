@@ -100,6 +100,7 @@ Same logical tool delivered under a different name per manager:
 | Go | `go` | — | `golang-go` | — | `go` | — | `golang` |
 | Java JDK | `openjdk` | — | `default-jdk` | — | `jdk-openjdk` | — | `java-devel` |
 | Neovim | `neovim` | — | — | `nvim` (RPi: upstream release) | `neovim` | — | `neovim` |
+| tree-sitter CLI | `tree-sitter-cli` | — | `tree-sitter-cli` (RPi: upstream release) | — | `tree-sitter-cli` | — | — |
 | Node.js | `node` | — | `nodejs` | — | `nodejs` | — | `nodejs` |
 | OpenTofu | `opentofu` | — | `tofu` | — | `opentofu` | — | `opentofu` |
 | rustup | `rustup` | — | — | `rustup` | `rustup` | — | `rustup` |
@@ -135,8 +136,16 @@ and it has no OpenTofu apt repo. Since the matrix is static data with no access 
   `neovim` package if present, because that package registers itself as the `vim`
   alternative (same priority as `vim.basic`), so `vim` could start the old nvim
   with the LazyVim config.
-- `aptAdd` and `release` entries carry their snap entry's name and follow its
-  `machines`, so a Pi server gets none of them (no nvim/lazygit/rustup). A `release`
+- **`release`** (`tree-sitter-cli`) — trixie ships 0.22.6, which generates only ABI
+  13–14 parsers, and nvim-treesitter needs >= 0.26.1 (ABI 15; otherwise parser
+  installs fail with "can only generate parsers with ABI version 13 - 14"). It is
+  dropped from the Pi's apt list, and **`bdb_install_tree_sitter_release`** installs
+  the upstream single binary (`tree-sitter-linux-{arm64,arm,x64}.gz`) as
+  `/usr/local/bin/tree-sitter`, then removes Debian's `tree-sitter-cli` if present.
+  Run and refreshed like nvim (00 + update hook), idempotent and sudo-free when current.
+- `aptAdd` and `release` entries carry their matrix entry's name (snap, or apt for
+  `tree-sitter-cli`) and follow its `machines`, so a Pi server gets none of them
+  (no nvim/lazygit/rustup/tree-sitter). A `release`
   entry with no helper in `bdb_helpers.sh` fails the render of `00-install-core`.
 - The entire **snap pass is skipped**; the only remaining snap, **`chezmoi`**, is
   installed from its official **`.deb`** for the userland's architecture

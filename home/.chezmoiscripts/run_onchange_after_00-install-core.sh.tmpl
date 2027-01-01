@@ -99,8 +99,9 @@ fi
 APT_PACKAGES=(
     {{- range .package }}
       {{- if and (has $.machine .machines) (has "apt" .managers) }}
-        {{- /* On RPi, drop packages with no Debian apt package (.rpi.aptSkip). */ -}}
-        {{- if not (and $.isRPi (has .name $.rpi.aptSkip)) }}
+        {{- /* On RPi, drop packages with no Debian apt package (.rpi.aptSkip) */ -}}
+        {{- /* and those installed from their upstream release (.rpi.release). */ -}}
+        {{- if not (and $.isRPi (or (has .name $.rpi.aptSkip) (has .name $.rpi.release))) }}
     "{{ .name }}"
         {{- end }}
       {{- end }}
@@ -151,13 +152,13 @@ else
     bdb_warn "snapd is not installed — skipping: ${SNAP_PACKAGES[*]}"
 fi
     {{- else }}
-bdb_info "Raspberry Pi: snap-free — lazygit/rustup via apt, nvim via upstream release, chezmoi via .deb"
+bdb_info "Raspberry Pi: snap-free — lazygit/rustup via apt, nvim + tree-sitter via upstream release, chezmoi via .deb"
       {{- /* .rpi.release names on this machine type (their matrix entry's */ -}}
       {{- /* machines). A name with no installer fails the render, so a typo */ -}}
       {{- /* or a new entry without a helper can't be skipped silently. */ -}}
       {{- $release := list }}
       {{- range $name := .rpi.release }}
-        {{- if not (has $name (list "nvim")) }}
+        {{- if not (has $name (list "nvim" "tree-sitter-cli")) }}
           {{- fail (printf "[rpi].release entry %q has no installer in bdb_helpers.sh (.chezmoidata.toml)" $name) }}
         {{- end }}
         {{- range $.package }}
@@ -173,6 +174,9 @@ bdb_info "Raspberry Pi: snap-free — lazygit/rustup via apt, nvim via upstream 
 # -----------------------------------------------------------------------------
         {{- if has "nvim" $release }}
 bdb_install_nvim_release
+        {{- end }}
+        {{- if has "tree-sitter-cli" $release }}
+bdb_install_tree_sitter_release
         {{- end }}
       {{- end }}
     {{- end }}
