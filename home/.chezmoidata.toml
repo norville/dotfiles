@@ -473,13 +473,8 @@ managers = ["apt"]
 machines = ["workstation", "terminal"]
 
 [[package]]
-name     = "tree-sitter"
-managers = ["pacman"]
-machines = ["workstation"]
-
-[[package]]
 name     = "tree-sitter-cli"
-managers = ["brew-formula", "apt"]
+managers = ["brew-formula", "apt", "pacman"]
 machines = ["workstation", "terminal"]
 
 [[package]]
