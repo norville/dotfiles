@@ -1,8 +1,8 @@
 -- Custom autocmds, loaded on the VeryLazy event.
 -- LazyVim defaults: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/autocmds.lua
 
--- Chezmoi template filetype detection is handled by the alker0/chezmoi.vim
--- plugin (see lua/plugins/chezmoi.lua): for a source template it detects the
+-- Chezmoi template filetype detection is handled by the chezlight.nvim
+-- plugin (see lua/plugins/chezlight.lua): for a source template it detects the
 -- base filetype and appends `.chezmoitmpl` (e.g. dot_zshrc.tmpl → zsh.chezmoitmpl).
 -- A manual `vim.filetype.add` here would be a second, divergent detection path
 -- (it yielded plain `sh`/`zsh`), so it is intentionally omitted.

@@ -188,8 +188,11 @@
 {{- end }}
 
 [edit]
-  command = {{ $editCmd | quote }}
-  args    = []
+  command  = {{ $editCmd | quote }}
+  args     = []
+  # Open the source file itself, not a temporary hard link outside the source dir,
+  # so chezlight.nvim recognizes it and highlights templates.
+  hardlink = false
 
 [template]
   options = ["missingkey=error"]

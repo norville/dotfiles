@@ -165,8 +165,8 @@ function M.buf_opts(buf)
   local is_tmpl = name:match("%.tmpl$") ~= nil
   local unit
   if is_tmpl then
-    -- chezmoi.vim sets a compound filetype ("sh.chezmoitmpl"), so key on its
-    -- first part. Outside chezmoi's source dir the filetype is Neovim's generic
+    -- chezlight.nvim sets a compound filetype ("sh.chezmoitmpl"), so key on its
+    -- first part. Outside any chezmoi source root the filetype is Neovim's generic
     -- "template"; fall back to the extension before .tmpl (foo.sh.tmpl → sh).
     local ft = vim.split(vim.bo[buf].filetype, ".", { plain = true })[1]
     unit = TMPL_CONTENT_UNIT[ft] or TMPL_CONTENT_UNIT[name:match("%.([%w_]+)%.tmpl$") or ""]

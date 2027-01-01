@@ -146,7 +146,7 @@ bat theme cache, font cache, `rustup update`, and `gem update bundler erb`.
 | `.config/lazygit/` | Lazygit TUI — Tokyo Night theme | workstation + terminal |
 | `.config/niri/` | niri tiling compositor | workstation (niri installed) |
 | `.config/noctalia/` | Noctalia desktop shell (v5) — Tokyo Night colors | workstation (noctalia installed) |
-| `.config/nvim/` | Neovim (LazyVim + Tokyo Night Moon, transparent bg) | workstation + terminal |
+| `.config/nvim/` | Neovim (LazyVim + Tokyo Night Moon, transparent bg; chezlight.nvim highlights chezmoi templates) | workstation + terminal |
 | `.config/paru/` | paru AUR helper — `paru.conf` | workstation (Arch/CachyOS) |
 | `.config/starship/` | Starship cross-shell prompt | workstation + terminal |
 | `.config/yazi/` | yazi file manager — Tokyo Night theme, lualine-style status line + kitty-style tab bar (yatline.yazi), git status signs (git.yazi), SFTP remotes to the homelab hosts (vfs.toml) | workstation |

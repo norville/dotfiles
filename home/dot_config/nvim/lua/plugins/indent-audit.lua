@@ -28,7 +28,7 @@ return {
           callback(nil, result.fixed)
         end,
       }
-      -- Keep shfmt away from templates. chezmoi.vim gives *.tmpl buffers the
+      -- Keep shfmt away from templates. chezlight.nvim gives *.tmpl buffers the
       -- compound filetype `<base>.chezmoitmpl` (e.g. dot_zshrc.tmpl → zsh.chezmoitmpl,
       -- a .sh.tmpl → sh.chezmoitmpl), so conform still runs the base formatter
       -- (shfmt for the sh part). shfmt cannot parse Go template directives, fails,

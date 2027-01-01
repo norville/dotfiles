@@ -285,6 +285,11 @@ template processing (fresh machine), so list construction is deferred to script 
 Package lists are **not** exported here — scripts and `brewfile.tmpl` filter `.package`
 (from `.chezmoidata.toml`) directly at render time.
 
+**`[edit]`** sets `hardlink = false`, so `chezmoi edit` opens the source file itself
+instead of a temporary hard link outside the source dir, and chezlight.nvim (below)
+still recognizes and highlights it. Like the rest of this file, it takes effect on a
+machine after its next `chezmoi init`.
+
 #### OS / Distro → Machine Type
 
 | `osid` | workstation | terminal | server | Detection |
@@ -703,16 +708,31 @@ restores 4 for embedded shell with compound-extension sections
 `[*.tmpl]` so they win (EditorConfig applies matching sections top-to-bottom,
 last wins).
 
-Language servers are kept off template source by the **`alker0/chezmoi.vim`**
-plugin (`lua/plugins/chezmoi.lua`, `chezmoi#use_tmp_buffer = true`): for a source
-template it detects the base filetype and appends `.chezmoitmpl`, giving the
-buffer a compound filetype like `sh.chezmoitmpl` or `zsh.chezmoitmpl`. bashls is
-registered for `sh`/`bash`/`zsh` only, so it attaches to real scripts but skips
-the compound-filetype templates — no shellcheck parse errors on `{{ ... }}`,
-without disabling bashls anywhere. As a backstop for cases where bashls still attaches to a template (e.g. when
-`xvzc/chezmoi.nvim`'s edit-watch re-opens the buffer via a `/tmp/chezmoi-edit*`
-hardlink and the compound filetype is lost), a repo-root **`.shellcheckrc`**
-suppresses three groups of codes. It sits outside `home/`, so chezmoi never
+Chezmoi source files are detected and highlighted by **`chezlight.nvim`**
+(`lua/plugins/chezlight.lua`, installed from
+`ssh://git@codeberg.org/norville/chezlight.nvim.git`). It works in any dir with a
+`.chezmoiroot` (the chezmoi clone and any other checkout), resolves each source file to
+its target name (`dot_zshrc.tmpl` → `.zshrc` → `zsh`) and gives templates the compound
+filetype `<base>.chezmoitmpl`, e.g. `sh.chezmoitmpl` or `zsh.chezmoitmpl`. Templates are
+highlighted with the `gotmpl` treesitter parser, with the base language injected into the
+text around the directives, so neither parser sees the other's syntax; bases without a
+parser fall back to regex syntax plus a template layer. `lua/plugins/lang.lua` installs the
+parsers the repo's templates need (`gotmpl`, `zsh`, `git_config`, `gitignore`,
+`ssh_config`, `kitty`, on top of LazyVim's), and the spec's `init` maps two target names
+Neovim doesn't know (`brewfile` → ruby, Zed's `*.json` → jsonc).
+
+Terminals have no Codeberg key of their own: accept Codeberg's host key once in a session
+with the agent forwarded (`ssh -T git@codeberg.org`). Until then lazy.nvim can't clone
+chezlight there (the rest of the config still loads), and afterwards it updates only while
+an agent is forwarded; `bdb_update.sh`'s `Lazy! sync` tolerates the failure (`|| true`).
+
+The compound filetype also keeps language servers off template source: bashls is
+registered for `sh`/`bash`/`zsh` only, so it attaches to real scripts but skips the
+compound-filetype templates — no shellcheck parse errors on `{{ ... }}`,
+without disabling bashls anywhere. As a backstop for cases where bashls still
+attaches to a template (e.g. one opened outside any source root, which gets
+Neovim's generic `template` filetype), a repo-root **`.shellcheckrc`** suppresses
+three groups of codes. It sits outside `home/`, so chezmoi never
 manages it, and ShellCheck finds it by searching parent directories from any
 script in the repo.
 
@@ -742,9 +762,6 @@ still sees the base filetype, its `shfmt` formatter is given a `condition` that
 skips `.tmpl` files (`lua/plugins/indent-audit.lua`) so it cannot choke on
 directives; `chezmoi_indent` (keyed on the `.tmpl` filename) still runs via
 `<leader>cf`. Non-LSP diagnostics such as indent-audit are unaffected.
-`xvzc/chezmoi.nvim` (the `util.chezmoi` LazyVim extra) is also enabled for its
-edit/apply/telescope workflow — it arms apply-on-save for buffers under the
-chezmoi source dir and is orthogonal to chezmoi.vim's filetype/syntax role.
 
 Alignment-style continuation lines (e.g. `&& cmp -s` chains aligned under
 `if cmp`) are exempt from the unit check.

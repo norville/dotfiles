@@ -13,9 +13,9 @@ return {
         -- Keep this entry so LazyVim installs and enables bashls. bashls
         -- surfaces shellcheck diagnostics, which would flag the Go template
         -- directives ({{ ... }}) in chezmoi *.tmpl files as parse errors — but
-        -- chezmoi.vim gives those buffers the compound filetype
+        -- chezlight.nvim gives those buffers the compound filetype
         -- `sh.chezmoitmpl`, and bashls only attaches to `sh`, so it skips
-        -- templates while still working on real scripts. See plugins/chezmoi.lua.
+        -- templates while still working on real scripts. See plugins/chezlight.lua.
         bashls = {},
         html   = {},  -- HTML · XML        (vscode-html-language-server)
         cssls  = {},  -- CSS · SCSS · Less (vscode-css-language-server)
@@ -50,6 +50,15 @@ return {
         "ini",   -- INI / .conf files
         "cmake", -- CMake / Makefile variants
         "sql",   -- SQL (also used by sqls LSP)
+        -- chezmoi templates (plugins/chezlight.lua): gotmpl parses the directives,
+        -- the base language is injected around them. bash, json, toml, kdl and
+        -- ruby are covered above or by LazyVim's defaults.
+        "gotmpl",     -- Go templates ({{ … }})
+        "zsh",        -- dot_zshrc.tmpl
+        "git_config", -- git config templates
+        "gitignore",  -- .chezmoiignore
+        "ssh_config", -- ssh config template
+        "kitty",      -- kitty.conf template
       })
     end,
   },
